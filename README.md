@@ -4,6 +4,12 @@ Windows x64 · 简体中文界面 · v0.90 Beta
 
 荒野图鉴是《猎人：荒野的召唤》的离线桌面工具。它只读解析游戏存档，让你按保护区、物种和性别查看种群，比较不同时间的等级分布，并用照片记录战利品和毛色收藏。
 
+**[下载 Windows x64 完整包 · v0.90 Beta](https://github.com/jejmx/WildAtlas/releases/download/v0.90-beta/WildAtlas-v0.90-Windows-x64.zip)** · [版本说明与校验值](https://github.com/jejmx/WildAtlas/releases/tag/v0.90-beta)
+
+> Nexus Mods 已自动隔离该版本，安全审核尚未完成。第三方资料再分发许可尚未核清，请勿转载。
+
+完整解压后进入内层文件夹，双击 `荒野图鉴.exe`。
+
 [下载源码 ZIP](https://github.com/jejmx/WildAtlas/archive/refs/heads/main.zip) · [浏览源码](src/) · [构建步骤](BUILD.md) · [版本下载](https://github.com/jejmx/WildAtlas/releases) · [反馈问题](https://github.com/jejmx/WildAtlas/issues)
 
 ## 使用教程
