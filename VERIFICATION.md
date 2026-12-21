@@ -1,6 +1,6 @@
-# Wild Atlas / 荒野图鉴 0.90 Beta
+# Wild Atlas / 荒野图鉴 0.91 Beta
 
-Public source snapshot for manual review of a Windows x64 companion for theHunter: Call of the Wild. See [build instructions](BUILD.md). The UI is Simplified Chinese.
+Public source snapshot for manual review of a Windows x64 companion for theHunter: Call of the Wild. See [build instructions](BUILD.md). The UI supports Simplified Chinese and English.
 
 ## Review scope
 
@@ -10,13 +10,15 @@ The app reads game saves, tracks population changes and maintains local collecti
 
 ## Review baseline
 
-Local candidate WildAtlas-v0.90-Windows-x64.zip SHA-256
-761a33d7c049b09c253734d443b09668e74e09a02c8ec3d6ab4dd738dfe0d5a3
+Windows x64 release archive `WildAtlas-v0.91-Windows-x64.zip` SHA-256
 
-Desktop executable SHA-256
-d853d9c3b74fef11d9e7eb6ef7cf93e7b6d9b24a960fa68f9601d6917a8a5d44
+`b603071fa2caaf73376644eaec9a889696618077d4625c12591d4503f0429042`
 
-Compare these hashes against the file being reviewed. The server-side file has not been independently verified. A local build matched the shipped scripts and runtime files. The desktop EXE was 75,264 bytes with 48 differing bytes. The build has not been established as byte-reproducible.
+Desktop executable `荒野图鉴.exe` SHA-256
+
+`00e3032ec4c6e9e3c03e3a644ea0f8259f1736509aac8dbead1ec49f5033a48d`
+
+In PowerShell, run `Get-FileHash .\WildAtlas-v0.91-Windows-x64.zip -Algorithm SHA256` before extracting. Compare the result with the archive hash above. In the extracted folder, run `.\Setup.ps1 -Test -Action Verify` to check files against the included manifest. Independent builds may produce a different executable hash.
 
 ## Dependencies and attribution
 

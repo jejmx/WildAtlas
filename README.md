@@ -1,22 +1,25 @@
 # Wild Atlas · 荒野图鉴
 
-Windows x64 · 当前公开版 v0.90 Beta（简体中文）
+Windows x64 · v0.91 Beta · 简体中文 / English · [English guide](README.en.md)
 
-[English guide for the 0.91 preview](README.en.md) · 0.91 双语预览版支持在欢迎页、顶部菜单或设置中切换语言。试用前请先在旧版执行[完整备份](#backup)。
+**[下载 Windows x64 完整包](https://github.com/jejmx/WildAtlas/releases/download/v0.91-beta/WildAtlas-v0.91-Windows-x64.zip)** · [SHA-256 校验文件](https://github.com/jejmx/WildAtlas/releases/download/v0.91-beta/WildAtlas-v0.91-Windows-x64.sha256) · [版本说明](https://github.com/jejmx/WildAtlas/releases/tag/v0.91-beta) · [从 0.90 升级](#upgrade)
 
 荒野图鉴是《猎人：荒野的召唤》的离线桌面工具。它只读解析游戏存档，让你按保护区、物种和性别查看种群，比较不同时间的等级分布，并用照片记录战利品和毛色收藏。
 
-**[下载 Windows x64 完整包 · v0.90 Beta](https://github.com/jejmx/WildAtlas/releases/download/v0.90-beta/WildAtlas-v0.90-Windows-x64.zip)** · [版本说明与校验值](https://github.com/jejmx/WildAtlas/releases/tag/v0.90-beta)
-
-> Nexus Mods 已自动隔离该版本，安全审核尚未完成。第三方资料再分发许可尚未核清，请勿转载。
-
-完整解压后进入内层文件夹，双击 `荒野图鉴.exe`。
+完整解压后双击 `荒野图鉴.exe`。可在欢迎页、顶部菜单或 **设置与数据** 中选择简体中文、English 或跟随系统。部分高级提示和参考资料仍保留中文，个别英文名称可能与游戏显示不同。
 
 [下载源码 ZIP](https://github.com/jejmx/WildAtlas/archive/refs/heads/main.zip) · [浏览源码](src/) · [构建步骤](BUILD.md) · [版本下载](https://github.com/jejmx/WildAtlas/releases) · [反馈问题](https://github.com/jejmx/WildAtlas/issues)
 
 ## 使用教程
 
-[安装](#install) · [首次刷新](#save) · [种群与时间轴](#population) · [收藏与猎获](#collection) · [毛色研究](#research) · [备份与迁移](#backup) · [常见问题](#faq)
+[安装](#install) · [首次刷新](#save) · [种群与时间轴](#population) · [管理提醒](#alerts) · [收藏与猎获](#collection) · [毛色研究](#research) · [备份与迁移](#backup) · [常见问题](#faq)
+
+<a id="upgrade"></a>
+### 从 0.90 升级
+
+1. 在旧版 **设置与数据 → 备份与迁移 → 立即完整备份** 中创建备份，打开备份目录，把整个带时间的文件夹另存一份。从系统托盘退出旧版。
+2. 将新版完整解压到新目录。原来直接运行的用户双击新版 `荒野图鉴.exe`。通过开始菜单启动的用户运行新版 `安装或卸载.cmd`，输入 `1` 升级。
+3. 使用原来的 Windows 用户和游戏账号。新版沿用 `%LOCALAPPDATA%\WildAtlas`，通常无需导入。先核对收藏、照片及历史快照，再处理旧版程序文件。若记录为空，先检查账号，恢复备份会替换历史。
 
 <a id="install"></a>
 ### 1. 选择下载文件并启动
@@ -25,8 +28,6 @@ Windows x64 · 当前公开版 v0.90 Beta（简体中文）
 | --- | --- |
 | 完整 Windows 运行包，解压后可见 `荒野图鉴.exe` | 按下面的步骤启动 |
 | GitHub 的 **Code → Download ZIP** 或 **Source code**，解压后可见 `src` 和 `build.py` | 这是源码。开发者可按 [BUILD.md](BUILD.md) 编译。正常启动还需要配套的 `ridge.jpg` 和 `reference`，源码中未包含这两项 |
-
-如果 [Releases](https://github.com/jejmx/WildAtlas/releases) 没有单独列出 Windows 运行包，当前就没有可从该页直接下载运行的版本。
 
 1. 在 Windows 10/11 x64 上，将完整包解压到游戏目录以外的可写文件夹，例如 `D:\WildAtlas`。无需使用 Vortex，也无需另装 Python。
 2. 打开包含以下文件的目录。移动程序时请复制整个目录，保留所有子文件夹。
@@ -71,6 +72,15 @@ Windows x64 · 当前公开版 v0.90 Beta（简体中文）
 4. 查看 **替代候选** 时，先确认有至少两份可连续比较的快照。个体消失和新增只能提供线索。回档、种群重置或记录中断都可能使比较停止。
 
 **如何解读结果**　等级分布显示动物难度，部分等级由体重估算。评分牌按未四舍五入的战利品分数与物种评分线判定。即使评分达到钻石线，猎物检定失败也可能让游戏结算降为黄金。可在 **资料管理 → 评分与等级** 核对原始分数和结算记录。
+
+<a id="alerts"></a>
+### 管理种群提醒
+
+在 **设置与数据 → 应用内提醒** 选择提醒类型。首次刷新建立基线，之后对比同一游戏构建的连续快照。**种群提醒** 最多保留最近 200 条。
+
+- **全部标为已读** 会保留记录并清除未读数。
+- 点击一行右侧的 **删除**，核对时间、地图和物种后确认。**清空提醒** 会一并删除未读提醒，无法撤销。
+- 删除仅影响提醒列表。种群历史、关注列表和游戏存档均保留。新出现的符合条件的个体仍会触发提醒。
 
 <a id="collection"></a>
 ### 4. 把猎物和照片加入收藏
@@ -122,7 +132,7 @@ Windows x64 · 当前公开版 v0.90 Beta（简体中文）
 
 ## Wild Atlas for theHunter: Call of the Wild
 
-An offline Windows companion for comparing wildlife populations, reviewing harvests and keeping a trophy photo collection. The interface is in Simplified Chinese. The app reads game saves without editing them.
+An offline Windows companion for comparing wildlife populations, reviewing harvests and keeping a trophy photo collection. Choose English or Simplified Chinese in the top menu. The app reads game saves without editing them.
 
 [Source](src/) · [Windows build instructions](BUILD.md) · [Verification and third-party notices](VERIFICATION.md)
 
