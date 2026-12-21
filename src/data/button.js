@@ -3,11 +3,13 @@ const refreshBtn=$('refreshSave'),refreshMsg=$('refreshMsg')
 function stateBeforeRefresh(){
  return {map:M.value,species:S.value,y:scrollY,tab,g,medals:[...ms],rare,q,page,order,kind,metric,mode,color,album,animal,filter,scope,lookup,sexFilter,bookAnimal,bookTier,albumMap,shelf,wallGroup,wallProgress,pbSpecies,pbFilter,pbOnly,levelFilter,levelMetric,levelTime,proofFilter,labFilter,labColor,labSource,labMode,deskMode,dn,df,dg,dgo,dnatural,fieldMode,fieldFilter,fieldMap,fieldSex,fieldSpecies,fieldShared,fieldNatural,need,tierPick,planKind,tripLimit,tripFocus,tripProof,planMaps,trackMode,periodKey,huntMode,huntQuery,ecoMode,ecoMetric,ecoPair,managerRange,huntPeriod:huntPeriod&&[huntPeriod.start,huntPeriod.end],time:Date.now()}
 }
+let pendingWelcome=null
 function startAtlas(){
  let x
  try{x=JSON.parse(sessionStorage.getItem(refreshKey));sessionStorage.removeItem(refreshKey)}catch{}
  if(!x||Date.now()-x.time>60000){options();show();return}
- restoreView89(x,true)
+ if(x.languageChange)pendingWelcome=x.welcome||null
+ restoreView89(x,!x.languageChange)
 }
 function restoreView89(x,refreshed=false){
  try{
@@ -20,7 +22,7 @@ function restoreView89(x,refreshed=false){
   if(x.huntPeriod)huntPeriod=tracking[x.map]?.periods.find(p=>p.start===x.huntPeriod[0]&&p.end===x.huntPeriod[1])||null
   show(page)
   requestAnimationFrame(()=>scrollTo(0,x.y))
-  if(refreshed)refreshMsg.textContent='已读取存档 · '+new Date().toLocaleTimeString('zh-CN',{hour12:false})
+  if(refreshed)refreshMsg.textContent=tr('已读取存档')+' · '+new Date().toLocaleTimeString(document.documentElement.lang,{hour12:false})
  }catch{location.reload()}
 }
 const glyphs=[
@@ -35,17 +37,19 @@ const glyphs=[
 'M12 21l-6-8 6-6 6 6zM8 15L3 9V3m13 12 5-6V3M6 12l1-7m11 7-1-7M3 9l-2-3m20 3 2-3']
 function glyph(i){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+glyphs[i]+'"/></svg>'}
 tabs.push('首页','物种百科','种群提醒','设置与数据','资料管理','研究中心')
+const zhTabs=tabs.slice()
+if(isEnglish)tabs.forEach((t,i)=>tabs[i]=tr(t))
 tab=7
 const sidebar=$('nav')
 document.querySelector('header strong').remove()
-document.body.insertAdjacentHTML('afterbegin','<aside><div class="logo">'+glyph(8)+'<div>荒野图鉴<small>WILD ATLAS</small></div></div><div id="railEnd"><small>●　只读存档</small><small>桌面版　0.90 Beta</small></div></aside>')
+document.body.insertAdjacentHTML('afterbegin','<aside><div class="logo">'+glyph(8)+'<div>'+tr('荒野图鉴')+'<small>'+(isEnglish?'FIELD GUIDE':'WILD ATLAS')+'</small></div></div><div id="railEnd"><small>●　'+tr('只读存档')+'</small><small>'+tr("桌面版")+'　0.91 Beta</small></div></aside>')
 $('railEnd').before(sidebar)
 document.querySelector('header').insertAdjacentHTML('afterbegin','<div id="heading"></div>')
 $('heading').append($('title'),$('date'))
 $('filters').parentElement.id='filterBox'
 function desktopNav(){
  sidebar.innerHTML=[[7,''],[0,'种群观察'],[2],[5],[1,'狩猎手册'],[4],[6],[8],[12,'研究'],[3],[11],[9,'系统'],[10]].map(([i,title])=>
- (title?'<small>'+title+'</small>':'')+'<button data-tab="'+i+'" class="'+(i===tab?'on':'')+'" aria-pressed="'+(i===tab)+'" title="'+tabs[i]+'" onclick="uiNav('+i+')">'+glyph(i===12?3:i===11?6:i===8?1:i===9?4:i===10?5:i)+'<span>'+tabs[i]+(i===12&&fieldUnread()?' · '+fieldUnread():'')+(i===9&&unreadCount()?' · '+unreadCount():'')+'</span></button>').join('')
+ (title?'<small>'+tr(title)+'</small>':'')+'<button data-tab="'+i+'" class="'+(i===tab?'on':'')+'" aria-pressed="'+(i===tab)+'" title="'+tabs[i]+'" onclick="uiNav('+i+')">'+glyph(i===12?3:i===11?6:i===8?1:i===9?4:i===10?5:i)+'<span>'+tabs[i]+(i===12&&fieldUnread()?' · '+fieldUnread():'')+(i===9&&unreadCount()?' · '+unreadCount():'')+'</span></button>').join('')
  document.body.dataset.tab=tab
  $('filterBox').hidden=tab>=7
 }
@@ -66,9 +70,9 @@ const dnames=n=>Object.keys(aliases).filter(a=>speciesKey(a)===n)
 for(const n of Object.keys(D)){
  const ns=dnames(n),b=bookData[n]||[],ids=Object.keys(dh).filter(i=>ns.includes(dh[i])).map(i=>(+i).toString(16).toUpperCase().padStart(8,'0'))
  const bounds=ids.map(i=>deskLimits[i]?.[1]).find(a=>a?.length)||[]
- const fields=dbase[n]={zh:names[n],en:english(n),hash:ids.join(', '),cls:b[2],male:[dmin[n]?.[0],b[3]].join(', '),female:[dmin[n]?.[1],b[4]].join(', '),cap:bounds.length+1>1?bounds.length+1:b[1],bounds:bounds.join(', '),score:(ns.map(a=>R[a]?.[1]).find(Boolean)||extraLimits[n]||[]).join(', '),maps:(distribution[n]||[]).join(', ')}
+ const fields=dbase[n]={zh:zhNames[n],en:english(n),hash:ids.join(', '),cls:b[2],male:[dmin[n]?.[0],b[3]].join(', '),female:[dmin[n]?.[1],b[4]].join(', '),cap:bounds.length+1>1?bounds.length+1:b[1],bounds:bounds.join(', '),score:(ns.map(a=>R[a]?.[1]).find(Boolean)||extraLimits[n]||[]).join(', '),maps:(distribution[n]||[]).join(', ')}
  for(const k of Object.keys(D[n])){
-  fields['label/'+k]=Z[k]||k
+  fields['label/'+k]=zhFurs[k]||k
   fields['sex/'+k]=D[n][k]
   if(!k.startsWith('FABLED_'))fields['tier/'+k]='默认'
  }
@@ -111,7 +115,8 @@ const dgrade=(s,lines)=>s<=0?0:1+lines.filter(t=>s>=t).length
 const destimate=(n,w)=>w>0&&dget(n,'bounds')?1+nums(dget(n,'bounds')).filter(t=>w>=t).length:0
 for(const {n,k,v} of dnow.values()){
  const ns=dnames(n),b=bookData[n]??=[],c=k.split('/')[1]
- if(k==='zh')names[n]=v
+ if(k==='zh')zhNames[n]=v
+ if(isEnglish&&k==='en')names[n]=esc(v)
  if(k==='cls')b[2]=+v
  if(k==='male'||k==='female')b[k==='male'?3:4]=nums(v)[1]
  if(k==='maps')distribution[n]=nums(v)
@@ -143,8 +148,8 @@ function deskMerge(o){
   for(const h of hunts)if(v.notes?.[h.id]&&dok(h,v.notes[h.id]))dd.notes[h.id]??=v.notes[h.id]
   for(const [key,t] of Object.entries(v.targets||{}))if(t===true&&key.startsWith('['))dd.targets[key]=true
   fieldMerge(v.field)
-  if(missing.length)alert('资料已合并，刷新后应用。')
- }catch{alert('备份中的资料格式异常，已跳过。')}
+  if(missing.length)alert(tr('资料已合并，刷新后应用。'))
+ }catch{alert(tr('备份中的资料格式异常，已跳过。'))}
 }
 function dsave(log){
  try{dindex(log);const prev=dd.log;dd.log=log
@@ -163,7 +168,7 @@ async function dimport(file){
  try{const x=JSON.parse(await file.text())
  if(x.version!==1||x.build!==research.build||!Array.isArray(x.log))throw Error('格式或游戏版本不匹配')
  const m=dindex(x.log),newItems=[...m].filter(([k])=>!dnow.has(k)).map(([,v])=>v)
- if(!newItems.length)return alert('没有可合并的新资料。')
+ if(!newItems.length)return alert(tr('没有可合并的新资料。'))
  if(confirm('导入 '+newItems.length+' 项，跳过 '+(m.size-newItems.length)+' 项已有修订。'))dsave([...dd.log,...newItems])
  }catch(e){alert(e.message)}
 }
@@ -173,7 +178,7 @@ function dedit(k){
  const v=dget(dn,k),old=dnow.get(dn+'/'+k),d=document.createElement('dialog')
  const choices=k==='maps'?maps:k.startsWith('tier/')?Object.fromEntries(Object.entries(tierNames).filter(([i])=>i!=='go')):k.startsWith('sex/')?{1:'雄性',2:'雌性',12:'两性'}:null
  document.body.append(d);d.className='dedit'
- d.innerHTML='<h2>'+names[dn]+' · '+dtitle(k)+'</h2><p>参考值　'+esc(dbase[dn][k]??'—')+'</p>'+(k==='maps'?Object.entries(maps).map(([i,m])=>'<label><input type=checkbox value="'+i+'" '+(String(v).split(/, */).includes(i)?'checked':'')+'>'+m+'</label>').join(''):choices?'<select id=dval>'+Object.entries(choices).map(([i,t])=>opt(i,t)).join('')+'</select>':'<input id=dval value="'+esc(v??'')+'">')+'<p>核实状态与来源</p><select id=dstat>'+dstatus.map(t=>opt(t,t)).join('')+'</select><input id=dsrc placeholder="来源或核对依据" maxlength=150 value="'+esc(old?.src||'')+'"><p>保存后立即应用并重载。多项数值用英文逗号分隔。</p><button id=dsure>保存修订</button> '+(old?'<button id=dreset>恢复参考值</button> ':'')+'<button onclick="this.closest(\'dialog\').close()">取消</button>'
+ d.innerHTML='<h2>'+names[dn]+' · '+tr(dtitle(k))+'</h2><p>'+tr('参考值')+'　'+esc(dbase[dn][k]??'—')+'</p>'+(k==='maps'?Object.entries(maps).map(([i,m])=>'<label><input type=checkbox value="'+i+'" '+(String(v).split(/, */).includes(i)?'checked':'')+'>'+m+'</label>').join(''):choices?'<select id=dval>'+Object.entries(choices).map(([i,t])=>opt(i,t)).join('')+'</select>':'<input id=dval value="'+esc(v??'')+'">')+'<p>'+tr('核实状态与来源')+'</p><select id=dstat>'+dstatus.map(t=>opt(t,t)).join('')+'</select><input id=dsrc placeholder="'+tr('来源或核对依据')+'" maxlength=150 value="'+esc(old?.src||'')+'"><p>'+tr('保存后立即应用并重载。多项数值用英文逗号分隔。')+'</p><button id=dsure>'+tr('保存修订')+'</button> '+(old?'<button id=dreset>'+tr('恢复参考值')+'</button> ':'')+'<button onclick="this.closest(\'dialog\').close()">'+tr("取消")+'</button>'
  if(choices&&k!=='maps'&&Object.hasOwn(choices,v))$('dval').value=v
  if(old)$('dstat').value=old.status
  const save=reset=>dsave([...dd.log,{n:dn,k,v:reset?null:k==='maps'?[...d.querySelectorAll(':checked')].map(i=>i.value).join(', '):$('dval').value.trim(),status:$('dstat').value,src:reset?'恢复参考值':$('dsrc').value.trim(),date:new Date().toLocaleString()}])
@@ -184,10 +189,10 @@ const dbtn=k=>btn('修订',"dedit('"+k+"')",dnow.has(dn+'/'+k))
 function drefs(){
  const n=dn,log=dd.log.filter(x=>x.n===n).reverse()
  const stat=k=>{let x=dnow.get(n+'/'+k);return x?x.status+' · '+esc(x.src):!dbase[n][k]?'尚未核实':k==='zh'?'本机译名库':k==='hash'||k==='bounds'?'社区参考 · Waypoint':'社区参考'}
- return '<section class="box"><div class="row"><h2>物种资料</h2>'+btn('导出全部修订','dxport()')+'<label class="file">合并修订<input hidden type=file accept=".json" onchange="dimport(this.files[0])"></label></div><p>当前游戏版本 '+esc(research.build)+' · 个人修订优先于参考库。编号只作核对，历史快照保留采集时结果。等级从 1 开始，达到分界计入上一级。</p>'+
- table('字段 当前值 核实状态与来源 操作',Object.keys(dfields).map(k=>[dfields[k],k==='maps'?'<div class=dwrap>'+distribution[n]?.map(mapName).join('、')+'</div>':k==='cap'?(dget(n,'bounds')?nums(dget(n,'bounds')).length+1:dget(n,'cap')||'—'):dget(n,k)||'—',stat(k),dbtn(k)]))+'</section>'+
- '<section class="box"><h2>毛色与性别</h2>'+table('中文名 英文名 性别 稀有度 修订项',Object.keys(D[n]).map(k=>[dget(n,'label/'+k),english(k),{1:'雄',2:'雌',12:'两性'}[D[n][k]],tileTier(n,k),['label','sex',...isFabled(k)?[]:['tier']].map((a,i)=>dbtn(a+'/'+k).replace('>修订<','>'+['译名','性别','稀有度'][i]+'<')).join(' ')]))+'</section>'+
- '<section class="box"><h2>修订历史 · '+log.length+'</h2>'+table('时间 字段 值 状态 来源',log.map(x=>[esc(x.date),dtitle(x.k),esc(x.v??'恢复参考值'),x.status,esc(x.src)]))+'</section>'
+ return '<section class="box"><div class="row"><h2>'+tr('物种资料')+'</h2>'+btn('导出全部修订','dxport()')+'<label class="file">'+tr('合并修订')+'<input hidden type=file accept=".json" onchange="dimport(this.files[0])"></label></div><p>'+tr('当前游戏版本')+' '+esc(research.build)+' · '+tr('个人修订优先于参考库。编号只作核对，历史快照保留采集时结果。等级从 1 开始，达到分界计入上一级。')+'</p>'+
+ table('字段 当前值 核实状态与来源 操作',Object.keys(dfields).map(k=>[tr(dfields[k]),k==='maps'?'<div class=dwrap>'+distribution[n]?.map(mapName).join('、')+'</div>':k==='cap'?(dget(n,'bounds')?nums(dget(n,'bounds')).length+1:dget(n,'cap')||'—'):dget(n,k)||'—',tr(stat(k)),dbtn(k)]))+'</section>'+
+ '<section class="box"><h2>'+tr('毛色与性别')+'</h2>'+table('中文名 英文名 性别 稀有度 修订项',Object.keys(D[n]).map(k=>[dget(n,'label/'+k),english(k),tr({1:'雄',2:'雌',12:'两性'}[D[n][k]]),displayTier(n,k),['label','sex',...isFabled(k)?[]:['tier']].map((a,i)=>dbtn(a+'/'+k).replace('>'+tr('修订')+'<','>'+tr(['译名','性别','稀有度'][i])+'<')).join(' ')]))+'</section>'+
+ '<section class="box"><h2>'+tr('修订历史')+' · '+log.length+'</h2>'+table('时间 字段 值 状态 来源',log.map(x=>[esc(x.date),tr(dtitle(x.k)),esc(x.v??tr('恢复参考值')),tr(x.status),esc(x.src)]))+'</section>'
 }
 const dhunts=()=>hunts.filter(h=>speciesKey(h.name)===dn&&!deletedHunts.has(h.id))
 const dkey=x=>JSON.stringify([x.map,x.name,x.sex,x.seed])
@@ -198,17 +203,18 @@ function dok(h,v){
 function dnote(i){
  const h=hunts[i],v=dd.notes[h.id]||{},d=document.createElement('dialog')
  d.className='dedit';document.body.append(d)
- d.innerHTML='<h2>'+cn(h.name)+' · '+h.time+'</h2><p>手动实测独立保存，原始记录保持不变。</p>实测等级<input type=number id=dlev min=1 max=10 value="'+(v.level||'')+'">体重 kg<input type=number id=dw min=0 step=any value="'+(v.w||'')+'"><select id=dg>'+opt(0,'未知性别')+opt(1,'雄性')+opt(2,'雌性')+'</select><select id=dc>'+opt('','未知毛色')+Object.keys(D[dn]).map(k=>opt(k,dget(dn,'label/'+k))).join('')+'</select><label><input type=checkbox id=dgo> Great One</label><label><input type=checkbox id=dintent> 定向研究</label><p><button id=ds>保存实测</button> <button id=dr>清除实测</button> <button onclick="this.closest(\'dialog\').close()">取消</button></p>'
+ d.innerHTML='<h2>'+cn(h.name)+' · '+h.time+'</h2><p>'+tr("手动实测独立保存，原始记录保持不变。")+'</p>'+tr("实测等级")+'<input type=number id=dlev min=1 max=10 value="'+(v.level||'')+'">'+tr("体重")+' kg<input type=number id=dw min=0 step=any value="'+(v.w||'')+'"><select id=dg>'+opt(0,'未知性别')+opt(1,'雄性')+opt(2,'雌性')+'</select><select id=dc>'+opt('','未知毛色')+Object.keys(D[dn]).map(k=>opt(k,displayFur(dn,k))).join('')+'</select><label><input type=checkbox id=dgo> Great One</label><label><input type=checkbox id=dintent> '+tr("定向研究")+'</label><p><button id=ds>'+tr("保存实测")+'</button> <button id=dr>'+tr("清除实测")+'</button> <button onclick="this.closest(\'dialog\').close()">'+tr("取消")+'</button></p>'
  $('dg').value=v.g??h.sex;$('dc').value=v.c??(h.valid?h.actual:'');$('dgo').checked=v.go??(h.rank===5);$('dintent').checked=purposeful(h)
  const end=()=>{keep();d.close();show()}
  $('dr').onclick=()=>{delete dd.notes[h.id];end()}
  $('ds').onclick=()=>{
   const x={level:+$('dlev').value,w:+$('dw').value,g:+$('dg').value,c:$('dc').value,go:$('dgo').checked,purpose:$('dintent').checked}
-  if(!dok(h,x)||x.c&&(x.g&&!D[dn][x.c].includes(x.g)||isFabled(x.c)!==x.go)||x.level&&(x.level===10)!==x.go)return alert('请核对等级、性别、毛色及 Great One 标记。')
+  if(!dok(h,x)||x.c&&(x.g&&!D[dn][x.c].includes(x.g)||isFabled(x.c)!==x.go)||x.level&&(x.level===10)!==x.go)return alert(tr('请核对等级、性别、毛色及 Great One 标记。'))
   dd.notes[h.id]=x;end()
  }
  d.onclose=()=>d.remove();d.showModal()
 }
+function displayFur(n,k){return isEnglish&&k?englishTerm(k):dget(n,'label/'+k)}
 function dcheck(){
  const lines=dget(dn,'score')?nums(dget(dn,'score')):[]
  const list=dhunts().map(h=>{
@@ -220,8 +226,8 @@ function dcheck(){
  })
  const flags={all:'全部',near:'距评分线 ≤ 0.1',down:'低一级',other:'待解释差异',mismatch:'等级不符'}
  const rows=list.filter(x=>!df||df==='all'||x[df])
- return '<section class="box"><h2>评分核对 · '+list.length+' 条猎获</h2><p>白银 / 黄金 / 钻石　'+(lines.join('　 /　 ')||'待核实')+'　　 等级分界 kg　'+(dget(dn,'bounds')||'待核实')+'</p><div class="row">'+Object.entries(flags).map(([k,t])=>btn(t+' '+list.filter(x=>k==='all'||x[k]).length,"df='"+k+"';show()",k===(df||'all'))).join('')+'</div><p>按原始浮点评分判定。仅关联标本显示结算牌，体重优先采用实测值。点击「实测」记录等级与定向研究。</p>'+
- (rows.length?table('时间 评分 评分牌 结算 核对结果 kg 估算/实测 操作',rows.map(({h,b,settle,v,w,level,rank,mismatch,down,diff})=>[h.time,'<span title="'+h.rawScore+'">'+h.score+'</span>',tag(rank),b?tag(settle):'—',down&&b[17]?'检定未通过':diff?down?'可能降级':'待解释':b?'一致':'—',w||'—',(level||'—')+' / '+(v?.level||'—')+(mismatch?' ⚠':''),btn(purposeful(h)?'定向实测':'实测','dnote('+hunts.indexOf(h)+')',!!v)])):'暂无符合条件的猎获')+'</section>'+rows.filter(x=>x.mismatch).map(x=>'<p>建议核对 '+x.w+' kg 附近的等级分界，估算 '+x.level+'，实测 '+x.v.level+'。</p>').join('')
+ return '<section class="box"><h2>'+tr("评分核对")+' · '+countLabel(list.length,'条猎获','harvest')+'</h2><p>'+tr("白银")+' / '+tr("黄金")+' / '+tr("钻石")+'　'+(lines.join('　 /　 ')||'待核实')+'　　 '+tr('等级分界 kg')+'　'+(dget(dn,'bounds')||'待核实')+'</p><div class="row">'+Object.entries(flags).map(([k,t])=>btn(tr(t)+' '+list.filter(x=>k==='all'||x[k]).length,"df='"+k+"';show()",k===(df||'all'))).join('')+'</div><p>'+tr("按原始浮点评分判定。仅关联标本显示结算牌，体重优先采用实测值。点击「实测」记录等级与定向研究。")+'</p>'+
+ (rows.length?table('时间 评分 评分牌 结算 核对结果 kg 估算/实测 操作',rows.map(({h,b,settle,v,w,level,rank,mismatch,down,diff})=>[h.time,'<span title="'+h.rawScore+'">'+h.score+'</span>',tag(rank),b?tag(settle):'—',tr(down&&b[17]?'检定未通过':diff?down?'可能降级':'待解释':b?'一致':'—'),w||'—',(level||'—')+' / '+(v?.level||'—')+(mismatch?' ⚠':''),btn(purposeful(h)?'定向实测':tr('实测'),'dnote('+hunts.indexOf(h)+')',!!v)])):tr('暂无符合条件的猎获'))+'</section>'+rows.filter(x=>x.mismatch).map(x=>'<p>建议核对 '+x.w+' kg 附近的等级分界，估算 '+x.level+'，实测 '+x.v.level+'。</p>').join('')
 }
 let dtargets=[]
 function dmark(i){
@@ -258,16 +264,16 @@ function dcoverage(){
  dtargets=[]
  const targets=[...choices.values()].sort((a,b)=>Number(!!b.diff)-Number(!!a.diff)).map(({x,c,alt,diff})=>{
   const i=dtargets.push(x)-1,on=dd.targets[JSON.stringify([x[0],x[1],x[2],x[8]])]
-  return [mapName(x[0]),sex(x[2]),x[4],dget(dn,'label/'+c),diff?'实验预测 '+dget(dn,'label/'+alt):'缺实测',watchButton(x),btn(fieldDB.tasks.some(t=>!t.cancel&&t.result.code!==5&&identity(t.row)===identity(x))?'任务详情':'建任务','fieldStart(dtargets['+i+'])',on)+(on&&!fieldDB.tasks.some(t=>!t.cancel&&identity(t.row)===identity(x))?btn('取消定向','dmark('+i+')'):''),btn('出猎计划','visit(4,'+x[0]+',dtargets['+i+'][1])')]
+  return [mapName(x[0]),sex(x[2]),x[4],displayFur(dn,c),diff?tr('实验预测')+' '+displayFur(dn,alt):tr('缺实测'),watchButton(x),btn(fieldDB.tasks.some(t=>!t.cancel&&t.result.code!==5&&identity(t.row)===identity(x))?'任务详情':'建任务','fieldStart(dtargets['+i+'])',on)+(on&&!fieldDB.tasks.some(t=>!t.cancel&&identity(t.row)===identity(x))?btn('取消定向','dmark('+i+')'):''),btn('出猎计划','visit(4,'+x[0]+',dtargets['+i+'][1])')]
  })
- return '<div class="row">'+['全部性别','雄性','雌性'].map((t,i)=>btn(t,'dg='+i+';show()',i===dg)).join('')+btn('普通','dgo=false;show()',!dgo)+btn('Great One','dgo=true;show()',dgo)+btn('排除定向 · '+planned,'dnatural=!dnatural;show()',dnatural)+'</div>'+
- cards([['已覆盖组合',(list.length-missing.length)+' / '+list.length],['实测记录',total],['缺少组合',missing.length],['样本内吻合率',dgo?'—':rate(correct,total)]])+
- '<section class="box"><h2>研究目标</h2><p>仅看当前地图快照。'+(fieldMap!==''?mapName(+fieldMap)+' '+btn('全部地图',"fieldMap='';show()"):'')+' 每种性别与预测组合推荐一只，优先显示实验规则分歧。定向标记会随种子与猎获配对。</p>'+(targets.length?table('地图 性别 评分 内置预测 原因 追踪 用途 计划',targets):dgo?'Great One 只统计实测，不预测专属毛色。':'暂无可定位的候选')+'</section>'+
- '<section class="box"><h2>毛色覆盖</h2><p>吻合率只代表已有配对，不能推断其他毛色。统计本机未删除的猎获，普通毛色要求种群配对。实测以手动核对优先，吻合率按预测次数计算。</p>'+table('毛色 性别 预测 实测 吻合 吻合率',list.map(b=>[dget(dn,'label/'+b.c),sex(b.g),dgo?'—':b.p,b.a||'缺样本',dgo?'—':b.m,dgo?'—':rate(b.m,b.p)]))+'</section>'
+ return '<div class="row">'+[tr('全部性别'),'雄性','雌性'].map((t,i)=>btn(t,'dg='+i+';show()',i===dg)).join('')+btn('普通','dgo=false;show()',!dgo)+btn('Great One','dgo=true;show()',dgo)+btn(tr('排除定向')+' · '+planned,'dnatural=!dnatural;show()',dnatural)+'</div>'+
+ cards([[tr('已覆盖组合'),(list.length-missing.length)+' / '+list.length],[tr('实测记录'),total],[tr('缺少组合'),missing.length],[tr('样本内吻合率'),dgo?'—':rate(correct,total)]])+
+ '<section class="box"><h2>'+tr("研究目标")+'</h2><p>'+tr("仅看当前地图快照。")+''+(fieldMap!==''?mapName(+fieldMap)+' '+btn('全部地图',"fieldMap='';show()"):'')+' '+tr("每种性别与预测组合推荐一只，优先显示实验规则分歧。定向标记会随种子与猎获配对。")+'</p>'+(targets.length?table('地图 性别 评分 内置预测 原因 追踪 用途 计划',targets):dgo?tr('Great One 只统计实测，不预测专属毛色。'):tr('暂无可定位的候选'))+'</section>'+
+ '<section class="box"><h2>'+tr("毛色覆盖")+'</h2><p>'+tr("吻合率只代表已有配对，不能推断其他毛色。统计本机未删除的猎获，普通毛色要求种群配对。实测以手动核对优先，吻合率按预测次数计算。")+'</p>'+table('毛色 性别 预测 实测 吻合 吻合率',list.map(b=>[displayFur(dn,b.c),sex(b.g),dgo?'—':b.p,b.a||tr('缺样本'),dgo?'—':b.m,dgo?'—':rate(b.m,b.p)]))+'</section>'
 }
 function deskRender(){
  $('chips').innerHTML=''
- $('report').innerHTML='<div class="row dbar"><select id=dsp onchange="dn=this.value;show()">'+speciesIds.map(n=>opt(n,names[n]+' · '+dget(n,'en'))).join('')+'</select>'+['资料修订','评分与等级','毛色覆盖与目标'].map((t,i)=>btn(t,'deskMode='+i+';show()',deskMode===i)).join('')+'</div>'+[drefs,dcheck,dcoverage][deskMode]()
+ $('report').innerHTML='<div class="row dbar"><select id=dsp onchange="dn=this.value;show()">'+speciesIds.map(n=>opt(n,isEnglish?names[n]:names[n]+' · '+dget(n,'en'))).join('')+'</select>'+['资料修订','评分与等级','毛色覆盖与目标'].map((t,i)=>btn(t,'deskMode='+i+';show()',deskMode===i)).join('')+'</div>'+[drefs,dcheck,dcoverage][deskMode]()
  $('dsp').value=dn
 }
 
@@ -282,21 +288,21 @@ function overviewHome(){
  const item=reserveRows.find(v=>v.m===latestMap)||reserveRows[0]
  const m=item?.m
  const delta=tracking[m]?.periods.at(-1)
- const stat=(label,value,icon,action)=>'<button class="hl" onclick="'+action+'">'+glyph(icon)+'<div>'+label+'<b>'+fmt(value)+'</b></div><i>↗</i></button>'
+ const stat=(label,value,icon,action)=>'<button class="hl" onclick="'+action+'">'+glyph(icon)+'<div>'+tr(label)+'<b>'+fmt(value)+'</b></div><i>↗</i></button>'
  const ids=Object.keys(D).flatMap(n=>Object.keys(D[n]).map(k=>coatId(n,k)))
  const total=ids.filter(k=>state.done[k]).length
  const counts=reserveRows.slice(0,5).map((v,i)=>'<button class="reserveLine" onclick="visit(0,'+v.m+')"><span>'+mapName(v.m)+'</span><b>'+fmt(v.n)+'</b><span>'+v.diamonds+'</span><span>'+v.rare+'</span></button>').join('')
  const recent=hunts.filter(h=>!deletedHunts.has(h.id))
  const log=recent.slice(0,5).map(h=>'<button class="latestHunt" onclick="huntDialog('+hunts.indexOf(h)+')"><div>'+cn(h.name)+'<small>'+h.time.slice(5,16)+'</small></div><span>'+huntColor(h)+'</span>'+tag(h.rank)+'</button>').join('')
- $('report').innerHTML=`<section class="panorama"><div class="kicker">最近探索　 /　 ${item?.last.slice(0,10)||'暂无存档'}</div>
- <h2>${item?mapName(m):'欢迎来到荒野图鉴'}</h2>
- <p>${item?fmt(item.n)+' 只动物　 ·　 '+item.diamonds+' 只钻石评分　 ·　 '+item.rare+' 只稀有毛色候选':'暂无可读取的种群'}</p>
- <div class="row"><button onclick="visit(0,${m})">查看种群　→</button><button onclick="visit(2,${m})">查看变化</button><button onclick="openPlan()">出猎计划　›</button></div>
- </section><div class="homeStats">${stat('全部地图种群',A.length,0,'visit(0)')+stat('钻石评分',A.filter(x=>x[3]===4).length,5,'visit(0);toggle(4)')+stat('稀有毛色候选',A.filter(x=>target(x).rare).length,4,"visit(0);tierPick='high';show()")+stat('已收藏毛色',total+' / '+ids.length,1,'visit(1)')}</div>
- <div class="homeColumns"><section class="box"><div class="line"><h2>近期地图</h2><button class="quiet" onclick="visit(4);planMaps=true;show()">地图对比　›</button></div>
- <div class="reserveLine headings"><span>保护区</span><span>总数</span><span>钻石</span><span>稀有</span></div>${counts||'暂无数据'}</section>
- <section class="box"><div class="line"><h2>最近猎获</h2><button class="quiet" onclick="visit(6)">全部记录　›</button></div>${log||'暂无记录'}</section></div>
- <section class="box line"><div><h2>上次种群变化</h2><small>${item?mapName(m):''}　${delta&&!delta.alert?'新增 '+delta.events.filter(x=>x[10]>0).length+' 只，消失 '+delta.events.filter(x=>x[10]<0).length+' 只':delta?.alert||'尚无可比区间'}</small></div><button onclick="visit(5,${m})">追踪个体　›</button></section>`
+ $('report').innerHTML=`<section class="panorama"><div class="kicker">${tr("最近探索")}　 /　 ${item?.last.slice(0,10)||tr('暂无存档')}</div>
+ <h2>${item?mapName(m):tr('欢迎来到荒野图鉴')}</h2>
+ <p>${item?fmt(item.n)+tr(' 只动物　 ·　 ')+item.diamonds+tr(' 只钻石评分　 ·　 ')+item.rare+tr(' 只稀有毛色候选'):tr('暂无可读取的种群')}</p>
+ <div class="row"><button onclick="visit(0,${m})">${tr("查看种群　→")}</button><button onclick="visit(2,${m})">${tr("查看变化")}</button><button onclick="openPlan()">${tr("出猎计划　›")}</button></div>
+ </section><div class="homeStats">${stat(tr('全部地图种群'),A.length,0,'visit(0)')+stat(tr('钻石评分'),A.filter(x=>x[3]===4).length,5,'visit(0);toggle(4)')+stat(tr('稀有毛色候选'),A.filter(x=>target(x).rare).length,4,"visit(0);tierPick='high';show()")+stat(tr('已收藏毛色'),total+' / '+ids.length,1,'visit(1)')}</div>
+ <div class="homeColumns"><section class="box"><div class="line"><h2>${tr("近期地图")}</h2><button class="quiet" onclick="visit(4);planMaps=true;show()">${tr("地图对比　›")}</button></div>
+ <div class="reserveLine headings"><span>${tr("保护区")}</span><span>${tr("总数")}</span><span>${tr("钻石")}</span><span>${tr("稀有")}</span></div>${counts||tr('暂无数据')}</section>
+ <section class="box"><div class="line"><h2>${tr("最近猎获")}</h2><button class="quiet" onclick="visit(6)">${tr("全部记录　›")}</button></div>${log||tr('暂无记录')}</section></div>
+ <section class="box line"><div><h2>${tr("上次种群变化")}</h2><small>${item?mapName(m):''}　${delta&&!delta.alert?uiMessage('新增 {0} 只，消失 {1} 只',delta.events.filter(x=>x[10]>0).length,delta.events.filter(x=>x[10]<0).length):delta?.alert||tr('尚无可比区间')}</small></div><button onclick="visit(5,${m})">${tr("追踪个体　›")}</button></section>`
 }
 
 let shelf=0,wallGroup='',wallProgress=''
@@ -318,8 +324,8 @@ function coatSections(n,visible,tile){
   return (isFabled(k)?'fabled':t.includes('稀有')?'rare':/特殊|待核/.test(t)?'other':'base')===type
  })
  const list=group.filter(k=>visible.includes(k))
- return list.length?`<h3 class="sectionLabel ${type}">${label}　<small>${group.filter(k=>state.done[coatId(n,k)]).length} / ${group.length}</small></h3><div class="tiles ${type}">${list.map(k=>tile(k)).join('')}</div>`:''
- }).join('')||'<p>没有符合条件的毛色</p>'
+ return list.length?`<h3 class="sectionLabel ${type}">${tr(label)}　<small>${group.filter(k=>state.done[coatId(n,k)]).length} / ${group.length}</small></h3><div class="tiles ${type}">${list.map(k=>tile(k)).join('')}</div>`:''
+ }).join('')||'<p>'+tr('没有符合条件的毛色')+'</p>'
 }
 function medalArt(k){
  let i=gradeKeys.indexOf(k)
@@ -329,7 +335,7 @@ function decorateTiles(){
  for(const pic of document.querySelectorAll('.tile .pic')){
  const [n,k]=pic.dataset.photo.split('/')
  if(own(goals,k))pic.firstChild.innerHTML=medalArt(k)
- else pic.firstChild.innerHTML=`<span class="furMark">${glyph(1)}</span><small>添加照片</small>`
+ else pic.firstChild.innerHTML=`<span class="furMark">${glyph(1)}</span><small>${tr('添加照片')}</small>`
  }
 }
 const speciesIds=Object.keys(D).sort((a,b)=>names[a].localeCompare(names[b],'zh'))
@@ -339,7 +345,7 @@ function speciesStats(n){
  return {n,total:normal.length,count:num(normal),go:go.length,special:num(go),rank:Object.keys(goals).filter(k=>state.done[n+'/'+k]).length,group:wildlifeGroups[n]||'其他'}
 }
 function wallCard({n,count,total,rank,group},near=false){
- return `<button class="animalCard" onclick="openShelf(2,'${n}',${near})"><div class="cover" data-cover="${n}/SPECIES">${wildMark(group)}<span>${group}</span></div><div><strong>${names[n]}</strong><small>${english(n)}</small><progress value="${count}" max="${total}"></progress><div class="line"><small>毛色 ${count} / ${total}</small><small>评级 ${rank} / 4</small></div></div></button>`
+ return `<button class="animalCard" onclick="openShelf(2,'${n}',${near})"><div class="cover" data-cover="${n}/SPECIES">${wildMark(group)}<span>${tr(group)}</span></div><div><strong>${names[n]}</strong><small>${english(n)}</small><progress value="${count}" max="${total}"></progress><div class="line"><small>${tr("毛色")} ${count} / ${total}</small><small>${tr('评级')} ${rank} / 4</small></div></div></button>`
 }
 async function showCovers(){
  const keys=new Set(await photo('getAllKeys'))
@@ -356,23 +362,23 @@ async function showCovers(){
 function shelfPage(c,r){
  if(shelf===3)return pbPage(c,r)
  const rows=speciesIds.map(speciesStats),sum=k=>rows.reduce((s,x)=>s+x[k],0)
- const toolsHtml=returnButton()+btn('收藏机会','openPlan()')+btn('导出个人备份','archive()')+'<label class="file">合并备份<input hidden type=file accept=".json" onchange="recover(this.files[0])"></label>'
+ const toolsHtml=returnButton()+btn('收藏机会','openPlan()')+btn('导出个人备份','archive()')+'<label class="file">'+tr("合并备份")+'<input hidden type=file accept=".json" onchange="recover(this.files[0])"></label>'
  if(shelf===1){
- const choose=(key,value,label,opts)=>`<select aria-label="${label}" onchange="${key}=this.value;show()"><option value="">${label}</option>${opts.map(([a,b])=>`<option value="${a}" ${a===value?'selected':''}>${b}</option>`).join('')}</select>`
- const list=rows.filter(x=>(!albumMap||distribution[x.n]?.includes(+albumMap))&&(!wallGroup||wallGroup===x.group)&&(!wallProgress||wallProgress===(x.count===0?'empty':x.count===x.total?'full':'some'))&&[names[x.n],oldNames[x.n],english(x.n),x.n].join(' ').toLowerCase().includes(lookup.trim().toLowerCase()))
- c.innerHTML=choose('albumMap',albumMap,'全部地图',Object.keys(maps).map(k=>[k,mapName(k)]))+choose('wallGroup',wallGroup,'全部类别',[...new Set(rows.map(x=>x.group))].map(k=>[k,k]))+choose('wallProgress',wallProgress,'常规毛色进度',[['empty','未开始'],['some','收集中'],['full','已集齐']])+`<input type="search" id="wallSearch" placeholder="搜索物种" value="${esc(lookup)}">`+btn('重置',"lookup=wallGroup=wallProgress=albumMap='';show()")
+ const choose=(key,value,label,opts)=>`<select aria-label="${label}" onchange="${key}=this.value;show()"><option value="">${tr(label)}</option>${opts.map(([a,b])=>`<option value="${a}" ${a===value?'selected':''}>${tr(b)}</option>`).join('')}</select>`
+ const list=rows.filter(x=>(!albumMap||distribution[x.n]?.includes(+albumMap))&&(!wallGroup||wallGroup===x.group)&&(!wallProgress||wallProgress===(x.count===0?'empty':x.count===x.total?'full':'some'))&&speciesSearchText(x.n).includes(searchText(lookup)))
+ c.innerHTML=choose('albumMap',albumMap,'全部地图',Object.keys(maps).map(k=>[k,mapName(k)]))+choose('wallGroup',wallGroup,'全部类别',[...new Set(rows.map(x=>x.group))].map(k=>[k,k]))+choose('wallProgress',wallProgress,'常规毛色进度',[['empty','未开始'],['some','收集中'],['full','已集齐']])+`<input type="search" id="wallSearch" placeholder="${tr('搜索物种')}" value="${esc(lookup)}">`+btn('重置',"lookup=wallGroup=wallProgress=albumMap='';show()")
  $('wallSearch').oninput=e=>{if(e.isComposing)return;lookup=e.target.value;const pos=e.target.selectionStart;show();$('wallSearch').focus();$('wallSearch').setSelectionRange(pos,pos)}
  $('wallSearch').oncompositionend=e=>$('wallSearch').oninput(e)
- r.innerHTML=`<h2>物种墙　<small>${list.length} 个物种</small></h2><div class="animalGrid">${list.map(x=>wallCard(x)).join('')||'没有匹配的物种'}</div>`
+ r.innerHTML=`<h2>${tr('物种墙')}　<small>${list.length} ${tr("个物种")}</small></h2><div class="animalGrid">${list.map(x=>wallCard(x)).join('')||tr('没有匹配的物种')}</div>`
  }else{
  c.innerHTML=toolsHtml
  const near=rows.filter(x=>x.count&&x.count<x.total).sort((a,b)=>a.total-a.count-b.total+b.count).slice(0,4)
  const recent=pbKeys().sort((a,b)=>entryTime(b).localeCompare(entryTime(a))).slice(0,4)
- const metric=(label,a,b)=>`<div><small>${label}</small><strong>${a} <em>/ ${b}</em></strong><progress value="${a}" max="${b}"></progress></div>`
- r.innerHTML=`<section class="albumBanner"><small>FIELD JOURNAL　 /　 个人收藏</small><h2>${recent.length?'我的荒野收藏':'记录你的第一只猎物'}</h2><p>常规毛色按种类计数，同色多只只计一次。Great One 专属毛色单独统计。</p>${btn('浏览物种墙　→','openShelf(1)',true)} ${btn('从存档标本录入','album=false;show()')}</section>
+ const metric=(label,a,b)=>`<div><small>${tr(label)}</small><strong>${a} <em>/ ${b}</em></strong><progress value="${a}" max="${b}"></progress></div>`
+ r.innerHTML=`<section class="albumBanner"><small>FIELD JOURNAL　 /　 ${tr("个人收藏")}</small><h2>${recent.length?tr('我的荒野收藏'):tr('记录你的第一只猎物')}</h2><p>${tr("常规毛色按种类计数，同色多只只计一次。Great One 专属毛色单独统计。")}</p>${btn('浏览物种墙　→','openShelf(1)',true)} ${btn('从存档标本录入','album=false;show()')}</section>
  <div class="albumTotals">${metric('常规毛色',sum('count'),sum('total'))}${metric('常规毛色集齐物种',rows.filter(x=>x.total&&x.count===x.total).length,rows.length)}${metric('评级清单',sum('rank'),rows.length*4)}${metric('Great One 专属',sum('special'),sum('go'))}</div>
- <h2>最近收藏</h2><div class="animalGrid">${recent.map(k=>`<button class="animalCard" onclick="record('${k}',null)"><div class="cover" data-cover="${k}">${wildMark(wildlifeGroups[k.split("/")[0]])}</div><div><strong>${names[k.split('/')[0]]}</strong><small>${huntGoalName(k.split('#')[0])}　${esc(entryTime(k).slice(0,10))}</small></div></button>`).join('')||'<small>勾选毛色或评级后，收藏会显示在这里。</small>'}</div>
- <h2>即将集齐　<small>点击查看缺少的毛色</small></h2><div class="animalGrid">${near.map(x=>wallCard(x,true)).join('')||'<small>这里会列出已开始收集、剩余常规毛色最少的物种。</small>'}</div>`
+ <h2>${tr("最近收藏")}</h2><div class="animalGrid">${recent.map(k=>`<button class="animalCard" onclick="record('${k}',null)"><div class="cover" data-cover="${k}">${wildMark(wildlifeGroups[k.split("/")[0]])}</div><div><strong>${names[k.split('/')[0]]}</strong><small>${huntGoalName(k.split('#')[0])}　${esc(entryTime(k).slice(0,10))}</small></div></button>`).join('')||'<small>'+tr("勾选毛色或评级后，收藏会显示在这里。")+'</small>'}</div>
+ <h2>${tr("即将集齐")}　<small>${tr("点击查看缺少的毛色")}</small></h2><div class="animalGrid">${near.map(x=>wallCard(x,true)).join('')||'<small>'+tr("这里会列出已开始收集、剩余常规毛色最少的物种。")+'</small>'}</div>`
  }
  showCovers().catch(()=>{})
 }
@@ -386,8 +392,9 @@ async function dropFrame(k,id){
 }
 function albumDetail(k,editing=false){
  const d=$('record'),root=k.split('#')[0],[n,c]=root.split('/'),f={...state.fields[k]},ids=entryIds(root)
- const rank=goals[c],cover=c==='SPECIES',color=!rank&&!cover?huntGoalName(root):null
- const pairs=[['猎取地图','map',fullMap(f.map),Object.values(maps)],['战利品评分','score',f.score],['战利品奖牌','medal',rank||f.medal,med],['毛色','coat',color||f.coat,Object.keys(D[n]).map(x=>Z[x])],['获得时间','date',f.date?.replace('T',' ')],['体重 kg','weight',f.weight],['狩猎备注','memo',f.memo]]
+ const rank=tr(goals[c]),cover=c==='SPECIES',color=!rank&&!cover?huntGoalName(root):null
+ const pairs=[['猎取地图','map',f.map,Object.values(maps)],['战利品评分','score',f.score],['战利品奖牌','medal',rank||f.medal,med],['毛色','coat',color||f.coat,Object.keys(D[n]).map(x=>Z[x])],['获得时间','date',f.date?.replace('T',' ')],['体重 kg','weight',f.weight],['狩猎备注','memo',f.memo]]
+  .map(([label,key,value,list])=>[tr(label),key,collectionValue(n,key,value),list])
  const control=([title,key,value,list])=>{
  if(!editing||key==='medal'&&rank||key==='coat'&&color)return esc(value||'—')
  if(key==='memo')return `<textarea name="memo" maxlength="600" rows="3">${esc(value||'')}</textarea>`
@@ -395,20 +402,20 @@ function albumDetail(k,editing=false){
  return `<input aria-label="${title}" name="${key}" maxlength="50" type="${type}" ${['weight','score'].includes(key)?'min="0" step="any"':'step="1"'} value="${esc(key==='date'?f.date||'':value||'')}" list="opts${key}">`+(list?`<datalist id="opts${key}">${list.map(x=>opt(esc(x),esc(x))).join('')}</datalist>`:'')
  }
  const log=f.source?hunts.findIndex(h=>h.id===f.source&&!deletedHunts.has(h.id)&&speciesKey(h.name)===n):-1
- d.innerHTML=`<div class="line top"><small>${cover?'物种封面':rank?'评级清单':'毛色清单 · '+esc(english(c==='COAT_BRONZE'?'BRONZE':c))}</small>
- ${!editing&&!cover?'<select id="individual">'+ids.map((id,i)=>`<option value="${id}" ${id===k?'selected':''}>个体 ${i+1}　${esc(state.fields[id]?.date?.slice(0,10)||'')}</option>`).join('')+'</select><button id="addIndividual">＋ 个体</button>':''}
+ d.innerHTML=`<div class="line top"><small>${cover?tr('物种封面'):rank?tr('评级清单'):tr('毛色清单')+' · '+esc(english(c==='COAT_BRONZE'?'BRONZE':c))}</small>
+ ${!editing&&!cover?'<select id="individual">'+ids.map((id,i)=>`<option value="${id}" ${id===k?'selected':''}>${tr("个体")} ${i+1}　${esc(state.fields[id]?.date?.slice(0,10)||'')}</option>`).join('')+'</select><button id="addIndividual">＋ '+tr("个体")+'</button>':''}
  <button class="quiet" onclick="$('record').close()">✕</button></div>
- <div class="photoStage"><span>暂无照片</span></div><div class="film"></div>
- <form class="inside" id="recordForm"><div class="line"><h2>${names[n]}</h2>${!editing&&!cover?`<label><input type="checkbox" id="markEntry" ${state.done[root]?'checked':''}> 已完成</label>`:''}</div>
+ <div class="photoStage"><span>${tr("暂无照片")}</span></div><div class="film"></div>
+ <form class="inside" id="recordForm"><div class="line"><h2>${names[n]}</h2>${!editing&&!cover?`<label><input type="checkbox" id="markEntry" ${state.done[root]?'checked':''}> ${tr("已完成")}</label>`:''}</div>
  <dl>${pairs.map(p=>`<div><dt>${p[0]}</dt><dd>${control(p)}</dd></div>`).join('')}</dl>
- <div class="actions">${editing?'<button type="button" id="cancelEntry">取消</button>':(log>=0?'<button id="toLog" type="button">关联猎获</button>':'')+'<button type="button" id="cardPng">导出纪念卡 PNG</button>'}
- <button class="on push">${editing?'保存资料':'编辑资料'}</button></div></form>`
+ <div class="actions">${editing?'<button type="button" id="cancelEntry">'+tr("取消")+'</button>':(log>=0?'<button id="toLog" type="button">'+tr("关联猎获")+'</button>':'')+'<button type="button" id="cardPng">'+tr("导出纪念卡 PNG")+'</button>'}
+ <button class="on push">${tr(editing?'保存资料':tr('编辑资料'))}</button></div></form>`
  if(!editing&&log>=0){
-  const fill=document.createElement('button');fill.type='button';fill.textContent='补全空白资料';fill.onclick=()=>pbFill(k)
+  const fill=document.createElement('button');fill.type='button';fill.textContent=tr('补全空白资料');fill.onclick=()=>pbFill(k)
   $('recordForm').querySelector('.actions').prepend(fill)
  }
  if(pbGroup(k).length>1)filmNote()
- function filmNote(){d.querySelector('.top small').append(' · 关联清单共享资料和照片')}
+ function filmNote(){d.querySelector('.top small').append(' · '+tr('关联清单共享资料和照片'))}
  if(!d.open)d.showModal()
  d.scrollTop=0
  const stage=d.querySelector('.photoStage'),film=d.querySelector('.film')
@@ -419,11 +426,11 @@ function albumDetail(k,editing=false){
  }
  if(!editing&&!cover&&k!==root&&pbGroup(k).length===1){
  const remove=document.createElement('button')
- remove.type='button';remove.textContent='删除此个体';remove.className='quiet'
+ remove.type='button';remove.textContent=tr('删除此个体');remove.className='quiet'
  $('recordForm').querySelector('.actions').prepend(remove)
  remove.onclick=async()=>{
   const keys=await frames(k)
-  if(!confirm('删除'+names[n]+' · '+(color||rank)+' 个体 '+(ids.indexOf(k)+1)+' 的资料、备注和 '+keys.length+' 张照片？其他个体和清单进度将保留。此操作无法撤销。'))return
+  if(!confirm(tr('删除')+' '+names[n]+' · '+(color||rank)+uiMessage(' 个体 {0} 的资料、备注和 {1} 张照片？其他个体和清单进度将保留。此操作无法撤销。',ids.indexOf(k)+1,keys.length)))return
   const next={...state,fields:{...state.fields}}
   delete next.fields[k]
   try{
@@ -434,36 +441,42 @@ function albumDetail(k,editing=false){
    })
    localStorage.setItem(cache,JSON.stringify(next))
    state=next;show(page);albumDetail(root)
-  }catch{alert('未能完成删除，请检查本地存储。')}
+  }catch{alert(tr('未能完成删除，请检查本地存储。'))}
  }
  }
  if($('toLog'))$('toLog').onclick=()=>{d.close();huntDialog(log)}
  if($('markEntry'))$('markEntry').onchange=e=>tick(root,e.target.checked)
  if($('cancelEntry'))$('cancelEntry').onclick=()=>albumDetail(ids.includes(k)?k:root)
- if($('cardPng'))$('cardPng').onclick=()=>exportCard(names[n],pairs,current).catch(()=>alert('纪念卡生成失败，请检查图片。'))
+ if($('cardPng'))$('cardPng').onclick=()=>exportCard(names[n],pairs,current).catch(()=>alert(tr('纪念卡生成失败，请检查图片。')))
  $('recordForm').onsubmit=e=>{
  e.preventDefault()
  if(!editing)return albumDetail(k,true)
- const item={...f,...Object.fromEntries(new FormData(e.target))}
+ const edits={}
+ for(const [key,value] of new FormData(e.target)){
+  const shown=collectionValue(n,key,f[key])??''
+  // datetime-local can omit zero seconds even on an untouched form.
+  if(value===shown||key==='date'&&shown===value+':00')continue
+  edits[key]=collectionValue(n,key,value,false)
+ }
+ const item={...f,...edits}
  if(!ids.includes(k))item.added=new Date().toISOString()
  const next={...state,fields:{...state.fields,[k]:item}}
  const peers=pbGroup(k).filter(a=>a!==k)
  if(peers.length){
-  if(!confirm('将此次编辑的字段同步到同一猎获的其他清单，是否保存？'))return
+  if(!confirm(tr('将此次编辑的字段同步到同一猎获的其他清单，是否保存？')))return
   for(const a of peers){
-   next.fields[a]={...state.fields[a]}
-   for(const [key,val] of new FormData(e.target))if(val!==(f[key]??''))next.fields[a][key]=val
+   next.fields[a]={...state.fields[a],...edits}
   }
  }
- try{localStorage.setItem(cache,JSON.stringify(next))}catch{return alert('保存失败，请检查本地存储空间。')}
+ try{localStorage.setItem(cache,JSON.stringify(next))}catch{return alert(tr('保存失败，请检查本地存储空间。'))}
  state=next;show(page);albumDetail(k)
  }
  async function display(id){
  current=id
  const src=await photo('get',id)
  if(current!==id)return
- stage.innerHTML='<span>暂无照片</span>'
- if(src){const im=new Image();im.src=src;im.alt='点击放大';im.onclick=()=>{
+ stage.innerHTML='<span>'+tr("暂无照片")+'</span>'
+ if(src){const im=new Image();im.src=src;im.alt=tr('点击放大');im.onclick=()=>{
  const zoom=document.createElement('dialog');zoom.className='zoomPhoto';zoom.append(im.cloneNode());document.body.append(zoom);zoom.onclick=()=>zoom.close();zoom.onclose=()=>zoom.remove();zoom.showModal()
  };stage.replaceChildren(im)}
  for(const el of film.querySelectorAll('[data-frame]'))el.classList.toggle('on',el.dataset.frame===id)
@@ -471,7 +484,7 @@ function albumDetail(k,editing=false){
  async function gallery(){
  const keys=await pbFrames(k)
  if(!keys.includes(current))current=keys[0]||k
- film.innerHTML=keys.map((id,i)=>`<button data-frame="${id}">${i+1}</button>`).join('')+(editing?'':`<label class="file">＋ 添加照片<input type="file" multiple hidden accept="image/jpeg,image/png,image/webp"></label>${keys.length?'<button class="quiet">移除当前</button>':''}`)
+ film.innerHTML=keys.map((id,i)=>`<button data-frame="${id}">${i+1}</button>`).join('')+(editing?'':`<label class="file">＋ ${tr('添加照片')}<input type="file" multiple hidden accept="image/jpeg,image/png,image/webp"></label>${keys.length?'<button class="quiet">'+tr("移除当前")+'</button>':''}`)
  for(const b of film.querySelectorAll('[data-frame]'))b.onclick=()=>display(b.dataset.frame)
  const input=film.querySelector('input'),remove=film.querySelector('.quiet')
  if(input)input.onchange=async()=>{
@@ -484,10 +497,10 @@ function albumDetail(k,editing=false){
  }
  d.inert=false;show(page);gallery()
  }
- if(remove)remove.onclick=async()=>{if(confirm('移除当前照片？共享此照片的清单也将同步移除。')){await dropFrame(current.split('@')[0],current);current=k;show(page);gallery()}}
+ if(remove)remove.onclick=async()=>{if(confirm(tr('移除当前照片？共享此照片的清单也将同步移除。'))){await dropFrame(current.split('@')[0],current);current=k;show(page);gallery()}}
  await display(current)
  }
- gallery().catch(()=>film.textContent='本地图片库不可用')
+ gallery().catch(()=>film.textContent=tr('本地图片库不可用'))
 }
 async function exportCard(name,pairs,key){
  const can=document.createElement('canvas');can.width=1200;can.height=1440
@@ -503,16 +516,16 @@ async function exportCard(name,pairs,key){
  function write(t,x,y,size,color,width=1040){
  ctx.fillStyle=color;ctx.font='600 '+size+'px "Microsoft YaHei"';ctx.fillText(t,x,y,width)
  }
- write('W I L D   A T L A S      /      荒 野 图 鉴',70,765,27,'#e0bf82')
+ write(isEnglish?'W I L D   A T L A S      /      FIELD JOURNAL':'W I L D   A T L A S      /      荒 野 图 鉴',70,765,27,'#e0bf82')
  write(name,70,870,74,'#faf6e9')
  pairs.slice(0,5).forEach(([label,,val],i)=>{
  const x=70+i%2*555,y=970+Math.floor(i/2)*135
  write(label,x,y,25,'#a8c5b7');write(val||'—',x,y+56,37,'#fff',500)
  })
- const memo=pairs[5][2]
+ const memo=pairs.find(([,key])=>key==='memo')?.[2]
  if(memo)write(memo.length>32?memo.slice(0,31)+'…':memo,70,1390,28,'#e0bf82')
  const blob=await new Promise(resolve=>can.toBlob(resolve,'image/png'))
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='荒野图鉴-'+name+'-'+Date.now()+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(isEnglish?'WildAtlas-':'荒野图鉴-')+name+'-'+Date.now()+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
 
 function wildMark(group){
@@ -622,22 +635,28 @@ function labSelect(mode,source){
  labMode=mode;labSource=source;labColor=labFilter=''
  M.value=S.value='*';g=0;options();show()
 }
+function ruleLabel(title){
+ const swap=/^交换第 (\d+)、(\d+) 项$/.exec(title)
+ if(swap)return uiMessage('交换第 {0}、{1} 项',swap[1],swap[2])
+ const weight=/^第 (\d+) 项权重 × ([\d.]+)$/.exec(title)
+ return weight?uiMessage('第 {0} 项权重 × {1}',weight[1],weight[2]):tr(title)
+}
 function labPanel(x){
  const {name,gender,train,test,baseTrain,baseTest}=x
  const ratio=(n,d)=>d?n+' / '+d+'　'+rate(n,d):'—'
  const matrix=Object.entries(x.matrix).map(([key,count])=>{
   const [a,b]=key.split('|')
-  return [coatLabel(name,a),coatLabel(name,b),count,a===b?'吻合':'<span class="loss">有出入</span>']
+  return [coatLabel(name,a),coatLabel(name,b),count,a===b?tr('吻合'):'<span class="loss">'+tr("有出入")+'</span>']
  })
- const scores=[['现行规则',ratio(baseTrain,train),ratio(baseTest,test)],...x.shortlist.map(z=>[z.title,ratio(z.score,train),ratio(z.verified,test)])]
+ const scores=[[tr('现行规则'),ratio(baseTrain,train),ratio(baseTest,test)],...x.shortlist.map(z=>[ruleLabel(z.title),ratio(z.score,train),ratio(z.verified,test)])]
  const distinct=new Set(Object.keys(x.matrix).map(k=>k.split('|')[1])).size
- return `<section class="box"><div class="row"><h2>${cn(name)}　${sex(gender)}</h2><small class="push">${x.status}</small></div>
- <p>现行规则吻合 ${ratio(x.correct,x.count)}　·　实际覆盖 ${distinct} 种毛色　·　${x.count-x.correct} 条有出入</p>
+ return `<section class="box"><div class="row"><h2>${cn(name)}　${sex(gender)}</h2><small class="push">${tr(x.status)}</small></div>
+ <p>${uiMessage('现行规则吻合 {0}　·　实际覆盖 {1} 种毛色　·　{2} 条有出入',ratio(x.correct,x.count),distinct,x.count-x.correct)}</p>
  ${table('预测毛色 实际毛色 数量 结果',matrix)}
- <details open><summary>候选规则实验　·　${x.tried} 个方案</summary>
- <p>训练 ${train} 条，留出验证 ${test} 条。${train<10?'训练组满 10 条后自动比较。':test<5?'验证组未满 5 条，结果仅供观察。':'仅按训练吻合数选前三，状态比较第一名与现行规则。'}</p>
- ${table('规则 训练吻合 留出验证吻合',scores)}<div class="row">${scores.map((v,j)=>btn('导出'+(j?'方案 '+j:'内置规则'),'downloadRule('+labReport.results.indexOf(x)+','+(j-1)+')')).join('')}${btn('导入与验证','visit(10)')}</div></details>
- <details><summary>查看现行排列和权重</summary>${table('序号 毛色 原始名称 权重',research.tables[name][gender].entries.map(([l,w],i)=>[i+1,F[l]?coatLabel(name,F[l]):'待核实',esc(l),w]))}</details></section>`
+ <details open><summary>${uiMessage('候选规则实验　·　{0} 个方案',x.tried)}</summary>
+ <p>${uiMessage('训练 {0} 条，留出验证 {1} 条。',train,test)}${train<10?tr('训练组满 10 条后自动比较。'):test<5?tr('验证组未满 5 条，结果仅供观察。'):tr('仅按训练吻合数选前三，状态比较第一名与现行规则。')}</p>
+ ${table('规则 训练吻合 留出验证吻合',scores)}<div class="row">${scores.map((v,j)=>btn(j?uiMessage('导出方案 {0}',j):tr('导出内置规则'),'downloadRule('+labReport.results.indexOf(x)+','+(j-1)+')')).join('')}${btn('导入与验证','visit(10)')}</div></details>
+ <details><summary>${tr('查看现行排列和权重')}</summary>${table('序号 毛色 原始名称 权重',research.tables[name][gender].entries.map(([l,w],i)=>[i+1,F[l]?coatLabel(name,F[l]):'待核实',esc(l),w]))}</details></section>`
 }
 function renderLab(c,r){
  if(labMode===2){reviewDesk(c,r);return}
@@ -658,13 +677,13 @@ function renderLab(c,r){
  const report=analyzeLab(buildKnown?rows:[])
  labReport={schema:'atlas-lab-1',build:research.build,revision:research.revision,source:labSource,split:'mix32-v1-mod5',...report}
  const count=report.results.reduce((n,x)=>n+x.count,0),ok=report.results.reduce((n,x)=>n+x.correct,0)
- const summary=report.results.map((x,i)=>[cn(x.name),sex(x.gender),x.count,x.count-x.correct,rate(x.correct,x.count),x.status,btn('展开','labFocus('+i+')')])
- r.innerHTML=`<section class="box"><div class="row"><h2>毛色研究中心</h2><small>构建 ${esc(research.build)}　·　${sources[labSource]}</small><button class="push" ${count?'':'disabled'} onclick="dl('WildAtlas-研究报告-'+research.build,labReport)">导出研究报告</button></div>
- <p>${!buildKnown?'未识别游戏构建，暂停规则实验。':count?count===ok?'当前样本全部吻合，尚未覆盖的毛色仍需验证。':'发现 '+(count-ok)+' 条预测偏差，请先核对实际毛色和配对记录。':'狩猎前和游戏保存后各点一次「刷新存档」，或在下方导入同构建样本。'}</p>
- <small>跳过 ${report.repeats} 条重复、${report.skipped} 条不可用记录，隔离 ${report.conflicts} 组冲突。${labSource==='reviewed'?'仅含本机审核通过的签名记录，冲突组除外。':labSource!=='local'?'社区记录未经核实，合并时会排除与本地冲突的种子。':''}实验不会修改正式预测。</small>
- <details><summary>如何理解实验结果</summary><p>每个物种按性别分组，种子固定分配约 20% 到验证集，其余用于筛选抽取方式、排列、单项权重和兼容的跨性别方案。并列时按生成顺序排序。10 条训练和 5 条验证只是展示门槛。验证集会重复使用，少量样本的提升可能来自偶然。请用后续新猎获复核。</p></details></section>`+
+ const summary=report.results.map((x,i)=>[cn(x.name),sex(x.gender),x.count,x.count-x.correct,rate(x.correct,x.count),tr(x.status),btn('展开','labFocus('+i+')')])
+ r.innerHTML=`<section class="box"><div class="row"><h2>${tr("毛色研究中心")}</h2><small>${tr("构建")} ${esc(research.build)}　·　${tr(sources[labSource])}</small><button class="push" ${count?'':'disabled'} onclick="dl('WildAtlas-研究报告-'+research.build,labReport)">${tr("导出研究报告")}</button></div>
+ <p>${!buildKnown?tr('未识别游戏构建，暂停规则实验。'):count?count===ok?tr('当前样本全部吻合，尚未覆盖的毛色仍需验证。'):uiMessage('发现 {0} 条预测偏差，请先核对实际毛色和配对记录。',count-ok):tr('狩猎前和游戏保存后各点一次「刷新存档」，或在下方导入同构建样本。')}</p>
+ <small>${tr("跳过")} ${report.repeats} ${tr("条重复")}、${report.skipped} ${tr("条不可用记录")}，${tr("隔离")} ${report.conflicts} ${tr("组冲突")}。${labSource==='reviewed'?tr('仅含本机审核通过的签名记录，冲突组除外。'):labSource!=='local'?tr('社区记录未经核实，合并时会排除与本地冲突的种子。'):''}${tr("实验不会修改正式预测。")}</small>
+ <details><summary>${tr("如何理解实验结果")}</summary><p>${tr('每个物种按性别分组，种子固定分配约 20% 到验证集，其余用于筛选抽取方式、排列、单项权重和兼容的跨性别方案。并列时按生成顺序排序。10 条训练和 5 条验证只是展示门槛。验证集会重复使用，少量样本的提升可能来自偶然。请用后续新猎获复核。')}</p></details></section>`+
  cards([['有效样本',count],['预测吻合',ok],['预测有出入',count-ok],['样本吻合率',rate(ok,count)]])+
- (count?'<section class="box"><h2>分组诊断</h2>'+table('物种 性别 配对 偏差 吻合率 实验结果 详情',summary)+'</section><div id="labGroup">'+labPanel(report.results[0])+'</div>':'')+labControls()
+ (count?'<section class="box"><h2>'+tr('分组诊断')+'</h2>'+table('物种 性别 配对 偏差 吻合率 实验结果 详情',summary)+'</section><div id="labGroup">'+labPanel(report.results[0])+'</div>':'')+labControls()
 }
 function labFocus(i){
  $('labGroup').innerHTML=labPanel(labReport.results[i])
@@ -687,8 +706,8 @@ function wishTiles(){
   if(!wishValid(k)||(!on&&!missing(k)))continue
   const b=document.createElement('button')
   b.type='button';b.className='wishBtn'+(on?' on':'')
-  b.textContent=on?missing(k)?'♥ 已加入心愿':'♥ 心愿已完成':'♡ 想收集'
-  b.title=on?'点击移出心愿':'优先推荐此项'
+  b.textContent=on?missing(k)?tr('♥ 已加入心愿'):tr('♥ 心愿已完成'):tr('♡ 想收集')
+  b.title=on?tr('点击移出心愿'):tr('优先推荐此项')
   b.onclick=()=>toggleWish(k)
   el.parentElement.querySelector('label').after(b)
  }
@@ -733,7 +752,7 @@ function tripRows(match){
 }
 function tripGoal(k){
  const rank=own(goals,k.split('/')[1])
- return (rank?'评级 · ':'毛色 · ')+huntGoalName(k)
+ return tr(rank?'评级':'毛色')+' · '+tr(huntGoalName(k))
 }
 function tripSwitch(view){
  planMaps=view
@@ -752,23 +771,23 @@ function renderPlan(c,r,match){
  targetSelect('tripProof','毛色含算法预测',{verified:'毛色仅样本支持'},tripProof,'tripProof=this.value;show()')
  $('tripLimit').value=String(tripLimit)
  const {plans,wishes,possible}=tripRows(match),top=plans[0]
- const want=state.wishes.map(k=>'<div class="row">'+btn(names[k.split('/')[0]]+' · '+tripGoal(k),"jumpGoal('"+k+"')")+'<small>'+(!missing(k)?'已完成 · 暂停':possible.has(k)?'有匹配个体':'当前条件无匹配')+'</small>'+btn('移出',"toggleWish('"+k+"')")+'</div>').join('')
- const wishBox=`<details class="box wishBox" ${!top?'open':''}><summary>我的心愿　${wishes.size} 项待完成　·　${[...wishes].filter(k=>possible.has(k)).length} 项有匹配个体</summary><p>在收藏清单点击「♡ 想收集」添加毛色或评级。完成后暂停，取消完成后恢复。</p>${btn('打开收藏清单','visit(1);openShelf(2)')}${want}</details>`
+ const want=state.wishes.map(k=>'<div class="row">'+btn(names[k.split('/')[0]]+' · '+tripGoal(k),"jumpGoal('"+k+"')")+'<small>'+(!missing(k)?tr('已完成 · 暂停'):possible.has(k)?tr('有匹配个体'):tr('当前条件无匹配'))+'</small>'+btn('移出',"toggleWish('"+k+"')")+'</div>').join('')
+ const wishBox=`<details class="box wishBox" ${!top?'open':''}><summary>${tr("我的心愿")}　${wishes.size} ${tr("项待完成")}　·　${[...wishes].filter(k=>possible.has(k)).length} ${tr("项有匹配个体")}</summary><p>${tr('在收藏清单点击「♡ 想收集」添加毛色或评级。完成后暂停，取消完成后恢复。')}</p>${btn('打开收藏清单','visit(1);openShelf(2)')}${want}</details>`
  if(!top){
-  r.innerHTML='<section class="box"><h2>当前没有匹配的猎物</h2><p>'+(tripFocus==='want'&&!wishes.size?'先在收藏清单添加心愿，或切换到心愿优先查看其他缺口。':'可放宽筛选或刷新种群快照。')+'</p>'+btn('重置筛选','resetAll()')+'</section>'+wishBox
+  r.innerHTML='<section class="box"><h2>'+tr('当前没有匹配的猎物')+'</h2><p>'+(tripFocus==='want'&&!wishes.size?'先在收藏清单添加心愿，或切换到心愿优先查看其他缺口。':tr('可放宽筛选或刷新种群快照。'))+'</p>'+btn('重置筛选','resetAll()')+'</section>'+wishBox
   return
  }
- const when=H.filter(x=>x[0]===top.m).at(-1)?.[1]||'时间未知'
+ const when=H.filter(x=>x[0]===top.m).at(-1)?.[1]||tr('时间未知')
  const goalsHtml=top.picks.map(({x,fresh},i)=>{
   const t=target(x),hasCoat=fresh.includes(t.coat)
-  const detail=hasCoat?tierNames[t.tier]+' · '+proofNames[coatProof(x)]:'按评分判牌'
-  return `<div class="tripPick"><b>${String(i+1).padStart(2,'0')}</b><div><strong>${cn(x[1])}　${sex(x[2])}</strong><small>${levelName(x[9])}　·　${tag(x[3])}　${x[4].toFixed(4)}</small></div><div><div class="row">${fresh.map(k=>btn((wishes.has(k)?'♥ ':'')+tripGoal(k),"jumpGoal('"+k+"')")).join('')}</div><small>${detail}　·　种子 ${x[8]}</small></div><div>${watchButton(x)}</div></div>`
+  const detail=hasCoat?tr(tierNames[t.tier])+' · '+tr(proofNames[coatProof(x)]):tr('按评分判牌')
+  return `<div class="tripPick"><b>${String(i+1).padStart(2,'0')}</b><div><strong>${cn(x[1])}　${sex(x[2])}</strong><small>${levelName(x[9])}　·　${tag(x[3])}　${x[4].toFixed(4)}</small></div><div><div class="row">${fresh.map(k=>btn((wishes.has(k)?'♥ ':'')+tripGoal(k),"jumpGoal('"+k+"')")).join('')}</div><small>${detail}　·　${tr("种子")} ${x[8]}</small></div><div>${watchButton(x)}</div></div>`
  }).join('')
- const alternatives=plans.slice(1).map(v=>[btn(mapName(v.m),'mapPlanTrip('+v.m+')'),v.n,v.covered.size,v.picks.length,v.current?'本次更新后':'版本待核'])
- r.innerHTML=`<section class="tripHero"><div><small>${M.value==='*'?'推荐地图':'本次目的地'}　 /　 ${top.current?'快照 '+esc(when):'版本待核 · '+esc(when)}</small><h2>${mapName(top.m)}</h2><p>计划猎取 ${top.picks.length} 只　·　预计补齐 ${top.covered.size} 项　·　其中 ${top.n} 项心愿</p></div>${M.value==='*'?btn('查看这张地图的猎物','mapPlan('+top.m+')'):btn('比较全部地图','mapPlanTrip(-1)')}</section>
- <section class="box"><div class="line"><h2>本次猎物</h2><small>点击目标定位清单，关注后可追踪个体</small></div>${goalsHtml}
- <details class="planHelp"><summary>推荐依据与限制</summary>每轮优先新增心愿，再看新增清单项数、钻石和稀有度。按心愿数、覆盖项数、快照版本、目标权重比较单张地图。仅选可唯一追踪的个体，每项只计一次。算法逐只选择，可能还有更优组合。<br>毛色为预测，样本支持只代表同组本地样本全部吻合。图鉴不符、样本有出入、未知和 Great One 专属的毛色不计入计划。评级按评分线，结算可能降级。旧快照请先刷新。</details></section>${wishBox}
- ${alternatives.length?'<section class="box"><h2>其他可选地图</h2>'+table('地图 心愿 可补项 猎物 快照',alternatives)+'</section>':''}`
+ const alternatives=plans.slice(1).map(v=>[btn(mapName(v.m),'mapPlanTrip('+v.m+')'),v.n,v.covered.size,v.picks.length,v.current?tr('本次更新后'):tr('版本待核')])
+ r.innerHTML=`<section class="tripHero"><div><small>${M.value==='*'?tr('推荐地图'):tr('本次目的地')}　 /　 ${top.current?tr('快照 ')+esc(when):tr('版本待核')+' · '+esc(when)}</small><h2>${mapName(top.m)}</h2><p>${isEnglish?'Targets:':'计划猎取'} ${top.picks.length} ${tr("只")}　·　${isEnglish?'New goals:':'预计补齐'} ${top.covered.size} ${isEnglish?'· Wishlist:':'项　·　其中'} ${top.n}${isEnglish?'':' 项心愿'}</p></div>${M.value==='*'?btn('查看这张地图的猎物','mapPlan('+top.m+')'):btn('比较全部地图','mapPlanTrip(-1)')}</section>
+ <section class="box"><div class="line"><h2>${tr('本次猎物')}</h2><small>${tr('点击目标定位清单，关注后可追踪个体')}</small></div>${goalsHtml}
+ <details class="planHelp"><summary>${tr('推荐依据与限制')}</summary>${isEnglish?'Wishlist items come first, followed by missing goals, Diamonds and rare furs. Each goal counts once. Other combinations may perform better. Fur types are estimates. Uncertain furs and Great One exclusives are excluded. Final medals may be lower. Refresh old snapshots.':'每轮优先新增心愿，再看新增清单项数、钻石和稀有度。按心愿数、覆盖项数、快照版本、目标权重比较单张地图。仅选可唯一追踪的个体，每项只计一次。算法逐只选择，可能还有更优组合。<br>毛色为预测，样本支持只代表同组本地样本全部吻合。图鉴不符、样本有出入、未知和 Great One 专属的毛色不计入计划。评级按评分线，结算可能降级。旧快照请先刷新。'}</details></section>${wishBox}
+ ${alternatives.length?'<section class="box"><h2>'+tr('其他可选地图')+'</h2>'+table('地图 心愿 可补项 猎物 快照',alternatives)+'</section>':''}`
 }
 function mapPlanTrip(m){
  M.value=m===-1?'*':String(m);options();show();scrollTo(0,0)
@@ -814,7 +833,7 @@ function scanNotices(store,tracks,enabled=prefs){
 }
 function initRelease(){
  const changes=buildKnown?scanNotices(notices,tracking):0
- if(changes&&prefs.toast)sendNative('notice|'+changes+' 条新提醒，点击查看种群变化')
+ if(changes&&prefs.toast)sendNative('notice|'+uiMessage('{0} 条新提醒，点击查看种群变化',changes))
  try{localStorage.setItem(noticeKey,JSON.stringify(notices))}catch{}
  native.addEventListener('message',async e=>{
   const s=e.data
@@ -822,13 +841,13 @@ function initRelease(){
   if(s.startsWith('root|'))rootText=s.slice(5)
   else if(s.startsWith('snapshot|')){
    try{sendNative('save|'+s.slice(9)+'|'+await archive(true))}
-   catch{backupStatus='读取照片失败，请检查可用空间。'}
+   catch{backupStatus=tr('读取照片失败，请检查可用空间。')}
   }else if(s.startsWith('saved|')){
    backupStatus='备份成功　'+s.slice(6)
    localStorage.setItem('backup79-'+profile,backupStatus)
   }else if(s.startsWith('merge|')){
    await restore80(s.slice(6));return
-  }else if(s==='dataError')backupStatus='操作失败，请检查账号、备份完整性及可用空间。'
+  }else if(s==='dataError')backupStatus=tr('操作失败，请检查账号、备份完整性及可用空间。')
   else return
   if(tab===10)releasePage()
  })
@@ -837,23 +856,41 @@ function releasePage(){
  $('chips').innerHTML=''
  if(tab===8)return bookPage()
  if(tab===9){
- const lines=notices.rows.map(({x,time,kinds,read})=>{
+ const lines=notices.rows.map(({x,time,kinds,read},i)=>{
  const live=liveIndex.get(identity(x))
- return [(read?'':'● ')+esc(time),mapName(x[0]),cn(x[1])+' '+sex(x[2]),kinds.map(k=>noticeNames[k]).join(' · '),tag(x[3]),x[4].toFixed(3),furLabel(x,6),live?watchButton(live):'已不在种群']
+ return [(read?'':'● ')+esc(time),mapName(x[0]),cn(x[1])+' '+sex(x[2]),kinds.map(k=>tr(noticeNames[k])).join(' · '),tag(x[3]),x[4].toFixed(3),furLabel(x,6),live?watchButton(live):tr('已不在种群'),btn('删除','deleteNotice('+i+')')]
  })
- $('report').innerHTML=`<section class="box"><div class="line"><h2>${unreadCount()} 条未读提醒</h2>${btn('全部标为已读','markNotices()')}${btn('提醒设置','visit(10)')}</div><p>刷新后对比同构建的连续快照，保留最近 200 条。首次运行建立基线，跳过回档、异常区间和已消失的个体。毛色为预测。</p>${lines.length?table('时间 地图 物种 提醒 评分牌 评分 预测毛色 状态',lines):'<p>暂无新增目标。下次有符合条件的个体出现时，这里会显示记录。</p>'}</section>`
+ $('report').innerHTML=`<section class="box"><div class="line"><h2>${unreadCount()} ${tr("条未读提醒")}</h2>${unreadCount()?btn('全部标为已读','markNotices()'):''}${lines.length?btn('清空提醒','clearNotices()'):''}${btn('提醒设置','visit(10)')}</div><p>${tr("刷新后对比同构建的连续快照，保留最近 200 条。首次运行建立基线，跳过回档、异常区间和已消失的个体。毛色为预测。")}</p>${lines.length?table('时间 地图 物种 提醒 评分牌 评分 预测毛色 状态 操作',lines):'<p>'+tr("暂无新增目标。下次有符合条件的个体出现时，这里会显示记录。")+'</p>'}</section>`
  return
  }
- const check=(key,title)=>`<label><input type="checkbox" ${prefs[key]?'checked':''} onchange="setPref('${key}',this.checked)"> ${title}</label>`
- $('report').innerHTML=`<section class="box"><div class="line"><h2>游戏存档</h2><small>桌面版 0.90 Beta　·　构建 ${esc(research.build)}　·　只读</small></div><p style="overflow-wrap:anywhere">${esc(rootText||'正在读取路径…')}</p><div class="row">${btn('切换账号',"sendNative('account')")}${btn('选择存档目录',"sendNative('pick')")}<label>自动检查间隔　<select onchange="setPref('seconds',+this.value)">${[3,10,30,60].map(t=>`<option value="${t}" ${prefs.seconds===t?'selected':''}>${t} 秒</option>`).join('')}</select></label></div><p>在窗口顶部开启自动刷新。检测到变化后等待连续两次检查稳定，再读取存档。</p></section>
- <section class="box"><div class="line"><h2>备份与迁移</h2>${check('daily','每日自动备份')}</div><p>完整备份含照片、收藏、心愿、种群历史、猎获和研究数据库。每天启动或刷新后首次备份，保留最近 7 份自动备份。手动备份独立保留。</p>
- <div class="row">${btn('立即完整备份',"sendNative('manualBackup')",true)}${btn('打开备份目录',"sendNative('folder')")}${btn('从目录恢复',"sendNative('restore')")}${btn('导出收藏 JSON','archive()')}<label class="file">合并收藏<input hidden type=file accept=".json" onchange="recover(this.files[0])"></label></div>
- <p role="status">${esc(backupStatus||localStorage.getItem('backup79-'+profile)||'暂无备份记录')}</p><small>迁移时复制整个时间戳目录，在同账号恢复。历史数据将替换，已有收藏和照片优先保留。仅使用自己的备份。</small></section>
- <section class="box"><h2>应用内提醒</h2><div class="row">${Object.entries(noticeNames).map(([k,v])=>check(k,v)).join('')}</div></section>`+independentLibrary()+settings80()+packPanel()
+ const check=(key,title)=>`<label><input type="checkbox" ${prefs[key]?'checked':''} onchange="setPref('${key}',this.checked)"> ${tr(title)}</label>`
+ $('report').innerHTML=`<section class="box"><div class="line"><h2>Language / 语言</h2>${languageMenu()}</div><a href="https://github.com/jejmx/WildAtlas/releases" target="_blank" rel="noopener">${isEnglish?'View releases on GitHub':'在 GitHub 查看新版本'} ↗</a></section>
+ <section class="box"><div class="line"><h2>${tr("游戏存档")}</h2><small>${tr("桌面版")} 0.91 Beta　·　${tr("构建")} ${esc(research.build)}　·　${tr("只读")}</small></div><p style="overflow-wrap:anywhere">${esc(rootText||tr('正在读取路径…'))}</p><div class="row">${btn('切换账号',"sendNative('account')")}${btn('选择存档目录',"sendNative('pick')")}<label>${tr("自动检查间隔")}　<select onchange="setPref('seconds',+this.value)">${[3,10,30,60].map(t=>`<option value="${t}" ${prefs.seconds===t?'selected':''}>${t} ${tr("秒")}</option>`).join('')}</select></label></div><p>${tr("在窗口顶部开启自动刷新。检测到变化后等待连续两次检查稳定，再读取存档。")}</p></section>
+ <section class="box"><div class="line"><h2>${tr("备份与迁移")}</h2>${check('daily',tr('每日自动备份'))}</div><p>${tr("完整备份含照片、收藏、心愿、种群历史、猎获和研究数据库。每天启动或刷新后首次备份，保留最近 7 份自动备份。手动备份独立保留。")}</p>
+ <div class="row">${btn('立即完整备份',"sendNative('manualBackup')",true)}${btn('打开备份目录',"sendNative('folder')")}${btn('从目录恢复',"sendNative('restore')")}${btn('导出收藏 JSON','archive()')}<label class="file">${tr("合并收藏")}<input hidden type=file accept=".json" onchange="recover(this.files[0])"></label></div>
+ <p role="status">${esc((backupStatus||localStorage.getItem('backup79-'+profile)||tr('暂无备份记录')).replace(/^(备份成功|Backup complete)　/,tr('备份成功')+'　'))}</p><small>${tr("迁移时复制整个时间戳目录，在同账号恢复。历史数据将替换，已有收藏和照片优先保留。仅使用自己的备份。")}</small></section>
+ <section class="box"><h2>${tr("应用内提醒")}</h2><div class="row">${Object.entries(noticeNames).map(([k,v])=>check(k,v)).join('')}</div></section>`+independentLibrary()+settings80()+packPanel()
+}
+function saveNoticeRows(rows){
+ // Keep each reserve's scan baseline even when the last reminder is removed.
+ try{localStorage.setItem(noticeKey,JSON.stringify({...notices,rows}))}
+ catch{return alert(tr('保存失败，未更改记录。请检查浏览器存储。'))}
+ notices.rows=rows
+ show()
 }
 function markNotices(){
- notices.rows.forEach(x=>x.read=true)
- localStorage.setItem(noticeKey,JSON.stringify(notices));show()
+ saveNoticeRows(notices.rows.map(row=>({...row,read:true})))
+}
+function deleteNotice(i){
+ const row=notices.rows[i]
+ if(!row)return
+ const {x,time}=row
+ if(confirm(uiMessage('删除这条种群提醒？\n{0} · {1} · {2}\n种群历史和关注列表会保留。',time,mapName(x[0]),cn(x[1]))))
+  saveNoticeRows(notices.rows.filter((_,index)=>index!==i))
+}
+function clearNotices(){
+ if(notices.rows.length&&confirm(uiMessage('清空全部 {0} 条种群提醒？包括未读提醒。\n种群历史和关注列表会保留。此操作无法撤销。',notices.rows.length)))
+  saveNoticeRows([])
 }
 const packKey='rule79-'+profile+'-'+research.build
 let packMessage=''
@@ -897,7 +934,7 @@ function usePack(enable){
 function downloadRule(i,j){
  const x=labReport.results[i],rule=x.shortlist[j]
  try{dl('WildAtlas-规则-'+x.name+'-'+x.gender,checkedPack({schema:'atlas-rule-1',build:research.build,revision:research.revision,name:x.name,sex:x.gender,draw:rule?.draw??1,entries:rule?.entries||research.tables[x.name][x.gender].entries}))}
- catch{alert('该方案的毛色列表与当前性别不兼容，无法导出。')}
+ catch{alert(tr('该方案的毛色列表与当前性别不兼容，无法导出。'))}
 }
 function packPanel(){
  const o=stagedPack||activePack
@@ -905,10 +942,10 @@ function packPanel(){
  if(o){
  const samples=research.samples.filter(x=>x.name===o.name&&x.sex===o.sex)
  const score=f=>samples.filter(x=>f(x)===x.actual).length
- detail=`<p>${stagedPack?'待启用':'使用中'}　${cn(o.name)} · ${sex(o.sex)}　｜　本地 ${samples.length} 条　内置吻合 ${score(x=>x.pred)} 条　实验吻合 ${score(x=>packGuess(o,x.seed))} 条</p>
- <details><summary>参数与种群差异</summary><p>随机抽取 ${o.draw} 次（0 表示直接归一化）。当前构建 ${A.filter(x=>x[1]===o.name&&x[2]===o.sex&&x[3]!==5&&x[8]&&research.currentMaps.includes(x[0])&&packGuess(o,x[8])!==F[x[6]]).length} 只预测不同。</p>${table('排列 毛色 权重',o.entries.map(([l,w],i)=>[i+1,esc(l),w]))}</details>`
+ detail=`<p>${stagedPack?'待启用':'使用中'}　${cn(o.name)} · ${sex(o.sex)}　｜　本地 ${samples.length} 条　${tr("内置吻合")} ${score(x=>x.pred)} 条　实验吻合 ${score(x=>packGuess(o,x.seed))} 条</p>
+ <details><summary>参数与种群差异</summary><p>随机抽取 ${o.draw} 次（0 表示直接归一化）。${tr("当前构建")} ${A.filter(x=>x[1]===o.name&&x[2]===o.sex&&x[3]!==5&&x[8]&&research.currentMaps.includes(x[0])&&packGuess(o,x[8])!==F[x[6]]).length} 只预测不同。</p>${table('排列 毛色 权重',o.entries.map(([l,w],i)=>[i+1,esc(l),w]))}</details>`
  }
- return `<section class="box"><h2>毛色规则包</h2><p>在「毛色研究」分组详情导出单组 JSON。只接受同构建和同基础版本。在仪表盘的毛色依据旁对照显示，保留正式推荐与历史数据。</p><div class="row"><label class="file">导入规则包<input type="file" hidden accept=".json" onchange="readPack(this.files[0])"></label>${stagedPack?btn('启用对照','usePack(true)',true):''}${activePack?btn('停用对照','usePack(false)'):''}${btn('进入毛色研究','visit(3)')}</div><small>${packMessage}</small>${detail}</section>`
+ return `<section class="box"><h2>${tr("毛色规则包")}</h2><p>${tr('在「毛色研究」分组详情导出单组 JSON。只接受同构建和同基础版本。在仪表盘的毛色依据旁对照显示，保留正式推荐与历史数据。')}</p><div class="row"><label class="file">${tr("导入规则包")}<input type="file" hidden accept=".json" onchange="readPack(this.files[0])"></label>${stagedPack?btn('启用对照','usePack(true)',true):''}${activePack?btn('停用对照','usePack(false)'):''}${btn('进入毛色研究','visit(3)')}</div><small>${packMessage}</small>${detail}</section>`
 }
 function bookPage(){
  const n=bookAnimal,[latin,cap,cls,male,female]=bookData[n]||[]
@@ -916,18 +953,18 @@ function bookPage(){
  const first=namesInRules[0],limits=R[first]?.[1]||extraLimits[n]||[],level=research.caps[first]||cap
  const coats=Object.keys(D[n]).filter(k=>!bookTier||tileTier(n,k).includes(bookTier))
  const info=speciesStats(n)
- $('report').innerHTML=`<section class="box"><div class="row"><input id="bookSearch" type="search" placeholder="搜索中文、英文或学名"><select id="bookPick" onchange="if(!this.value)return;bookAnimal=this.value;bookTier='';show()"></select>${btn('打开收藏清单',"visit(1);openShelf(2,'"+n+"')")}${!first?'仅百科参考 · 存档映射待核':btn('查看种群',"visit(0,'*','"+(first||'')+"')")}</div></section>
- <section class="bookHead"><div class="cover" data-cover="${n}/SPECIES">${wildMark(info.group)}</div><div><small>${english(n)}　 /　 ${esc(latin||'')}</small><h2>${names[n]}</h2><p>猎物类别 ${cls||'待核'}　·　普通难度 ${level?'1–'+level+' 级':'待核'}　·　最大体重（kg）　雄 ${male?+male.toFixed(2):'—'}　雌 ${female?+female.toFixed(2):'—'}</p>
+ $('report').innerHTML=`<section class="box"><div class="row"><input id="bookSearch" type="search" placeholder="${tr("搜索中文、英文或学名")}"><select id="bookPick" onchange="if(!this.value)return;bookAnimal=this.value;bookTier='';show()"></select>${btn('打开收藏清单',"visit(1);openShelf(2,'"+n+"')")}${!first?'仅百科参考 · 存档映射待核':btn('查看种群',"visit(0,'*','"+(first||'')+"')")}</div></section>
+ <section class="bookHead"><div class="cover" data-cover="${n}/SPECIES">${wildMark(info.group)}</div><div><small>${english(n)}　 /　 ${esc(latin||'')}</small><h2>${names[n]}</h2><p>${tr("猎物类别")} ${cls||'待核'}　·　${tr("普通难度")} ${level?'1–'+level+(isEnglish?'':' 级'):'待核'}　·　${tr("最大体重（kg）")}　${tr("雄")} ${male?+male.toFixed(2):'—'}　${tr("雌")} ${female?+female.toFixed(2):'—'}</p>
  <div class="row">${['白银','黄金','钻石'].map((v,i)=>tag(i+2)+' '+(limits[i]??'待核')).join('　')}</div></div></section>
- <section class="box"><h2>分布地图</h2><div class="row">${(distribution[n]||[]).map(m=>mapName(m)).join('　·　')||'待核实'}</div></section>
- <section class="box"><div class="line"><h2>毛色图册　${coats.length}</h2>${targetSelect('bookTier','全部稀有度',Object.fromEntries(Object.values(tierNames).map(t=>[t,t])),bookTier,'bookTier=this.value;show()')}</div><p>沿用个人收藏照片。无照片时显示类别线稿和近似配色，未核实颜色用中性底色。点击查看或添加照片。</p>
+ <section class="box"><h2>${tr("分布地图")}</h2><div class="row">${(distribution[n]||[]).map(m=>mapName(m)).join('　·　')||'待核实'}</div></section>
+ <section class="box"><div class="line"><h2>${tr("毛色图册")}　${coats.length}</h2>${targetSelect('bookTier','全部稀有度',Object.fromEntries(Object.values(tierNames).map(t=>[t,t])),bookTier,'bookTier=this.value;show()')}</div><p>${tr("沿用个人收藏照片。无照片时显示类别线稿和近似配色，未核实颜色用中性底色。点击查看或添加照片。")}</p>
  <div class="animalGrid">${coats.map(k=>{
  const id=coatId(n,k)
  const tone=/ALBINO|WHITE|LEUCISTIC/.test(k)?'#faf9ee':/BLACK|MELANISTIC/.test(k)?'#343c42':/BROWN|TAN/.test(k)?'#a07a58':/GOLD|BLONDE/.test(k)?'#e3bb78':/GREY|GRAY/.test(k)?'#a9b0b5':'#dae6de'
- return `<button class="animalCard" onclick="record('${id}',null)"><div class="cover" style="background:${tone}" data-cover="${id}">${wildMark(info.group)}</div><div><strong>${Z[k]}</strong><small>${english(k)}</small><small>${tileTier(n,k)} · ${({1:'雄',2:'雌',12:'雌雄'})[D[n][k]]||'待核'}</small></div></button>`
+ return `<button class="animalCard" onclick="record('${id}',null)"><div class="cover" style="background:${tone}" data-cover="${id}">${wildMark(info.group)}</div><div><strong>${Z[k]}</strong>${isEnglish?'':'<small>'+(isEnglish?'':english(k))+'</small>'}<small>${displayTier(n,k)} · ${tr(({1:'雄',2:'雌',12:'雌雄'})[D[n][k]])||'待核'}</small></div></button>`
  }).join('')||'当前分类无毛色'}</div></section>`
  const populate=q=>{
- const list=speciesIds.filter(k=>[names[k],english(k),bookData[k]?.[0]].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
+ const list=speciesIds.filter(k=>speciesSearchText(k).includes(searchText(q)))
  $('bookPick').innerHTML=(q?opt('','选择匹配物种'):'')+list.map(k=>opt(k,names[k])).join('')||opt('','暂无匹配')
  if(!q&&list.includes(n))$('bookPick').value=n
  }
@@ -976,7 +1013,7 @@ async function autoLocal(add){
  }
  if(changed)await saveLedger(rows)
  const total=auditGroups().filter(x=>x.status==='auto').length
- return '本地重新配对 '+local.size+' 条，当前自动通过 '+total+' 条。人工决定已保留。'
+ return uiMessage('本地重新配对 {0} 条，当前自动通过 {1} 条。人工决定已保留。',local.size,total)
 }
 function setAutomatic(on){
  autoProof=on;localStorage.setItem(autoKey,on?'on':'off')
@@ -984,11 +1021,11 @@ function setAutomatic(on){
 }
 function batchAudit(value){
  const ids=[...document.querySelectorAll('.auditChoice:checked')].map(el=>Number(el.value))
- if(!ids.length)return alert('请先勾选本页记录。')
+ if(!ids.length)return alert(tr('请先勾选本页记录。'))
  const groups=auditGroups(),selected=ids.filter(i=>value!=='pass'||groups[i].status!=='conflict')
- if(!selected.length)return alert('冲突组不能直接通过。')
+ if(!selected.length)return alert(tr('冲突组不能直接通过。'))
  const warnings=selected.filter(i=>groups[i].warnings.length).length
- if(!confirm('确认'+({pass:'人工通过',reject:'排除','':'撤销决定并暂停自动审核'})[value]+' '+selected.length+' 条？其中 '+warnings+' 条有异常提示，跳过冲突 '+(ids.length-selected.length)+' 条。'))return
+ if(!confirm(tr('确认')+({pass:'人工通过',reject:'排除','':'撤销决定并暂停自动审核'})[value]+' '+selected.length+' 条？其中 '+warnings+' 条有异常提示，跳过冲突 '+(ids.length-selected.length)+' 条。'))return
  return auditRun(async()=>{
   const next=ledger.slice()
   for(const i of selected)next[i]={...next[i],decision:value,hold:!value}
@@ -1005,7 +1042,7 @@ function togglePublisher(fp){
 }
 function publisherTools(){
  const keys=new Set([...trustedProof,...ledger.filter(v=>v.kind==='review').map(v=>v.publisher)])
- return '<details><summary>可信发布者 · '+trustedProof.length+'</summary><p>默认不信任外部来源。导入审核发布包后可核对指纹并授权，移除后自动通过的记录恢复待审。</p>'+[...keys].map(k=>'<p style="overflow-wrap:anywhere">'+esc(k)+' '+btn(trustedProof.includes(k)?'移除信任':'信任发布者',"togglePublisher('"+k+"')")+'</p>').join('')+'</details>'
+ return '<details><summary>'+tr("可信发布者")+' · '+trustedProof.length+'</summary><p>'+tr("默认不信任外部来源。导入审核发布包后可核对指纹并授权，移除后自动通过的记录恢复待审。")+'</p>'+[...keys].map(k=>'<p style="overflow-wrap:anywhere">'+esc(k)+' '+btn(trustedProof.includes(k)?'移除信任':tr('信任发布者'),"togglePublisher('"+k+"')")+'</p>').join('')+'</details>'
 }
 
 const logFurCodes=/*REF_logFurCodes*/
@@ -1014,7 +1051,7 @@ const proofAlgo={name:'ECDSA',namedCurve:'P-256'},proofHash={name:'ECDSA',hash:'
 const proofBytes=x=>new TextEncoder().encode(JSON.stringify(x))
 const proofHex=a=>Array.from(new Uint8Array(a),v=>v.toString(16).padStart(2,'0')).join('')
 function proofArray(s,length){
- if(typeof s!=='string'||s.length!==length*2||!/^[a-f0-9]+$/.test(s))throw Error('签名字段异常')
+ if(typeof s!=='string'||s.length!==length*2||!/^[a-f0-9]+$/.test(s))throw Error(tr('签名字段异常'))
  return Uint8Array.from(s.match(/../g),v=>parseInt(v,16))
 }
 const digestProof=async x=>proofHex(await crypto.subtle.digest('SHA-256',proofBytes(x)))
@@ -1040,14 +1077,14 @@ const initAudit=(async()=>{
  identityText=await digestProof(await publicKeyText())
  if(buildKnown)auditMsg=await autoLocal(autoProof)
  auditReady=true
-})().catch(()=>auditMsg='审核库暂不可用，请检查本地存储。').finally(()=>{
+})().catch(()=>auditMsg=tr('审核库暂不可用，请检查本地存储。')).finally(()=>{
  if(tab===3&&(labMode===2||labSource==='reviewed'))show()
 })
 async function publicKeyText(){return proofHex(await crypto.subtle.exportKey('raw',signer.publicKey))}
 async function signProof(value){return proofHex(await crypto.subtle.sign(proofHash,signer.privateKey,proofBytes(value)))}
 async function verifyProof(key,value,sig){
  const pub=await crypto.subtle.importKey('raw',proofArray(key,65),proofAlgo,false,['verify'])
- if(!await crypto.subtle.verify(proofHash,pub,proofArray(sig,64),proofBytes(value)))throw Error('签名验证失败')
+ if(!await crypto.subtle.verify(proofHash,pub,proofArray(sig,64),proofBytes(value)))throw Error(tr('签名验证失败'))
 }
 function proofBody(x){
  const e=x.evidence
@@ -1159,7 +1196,7 @@ const reviewedSamples=()=>approvedRows().map(r=>r.x)
 const auditLabels={pending:'待审',flag:'异常待核',conflict:'冲突隔离',auto:'本机自动通过',trusted:'可信发布者通过',pass:'人工通过',reject:'已排除'}
 async function auditRun(task){
  if(auditBusy||!auditReady)return
- auditBusy=true;auditMsg='正在检查签名与配对证据…';show()
+ auditBusy=true;auditMsg=tr('正在检查签名与配对证据…');show()
  try{auditMsg=await task()}catch(e){auditMsg='未完成操作。'+e.message}
  finally{auditBusy=false;show()}
 }
@@ -1190,7 +1227,7 @@ function importAudit(file){
 function decideAudit(i,value){
  const row=auditGroups()[i]
  if(!row||value==='pass'&&row.status==='conflict')return
- if(value==='pass'&&row.warnings.length&&!confirm('该记录存在异常，已复核证据并确认保留？'))return
+ if(value==='pass'&&row.warnings.length&&!confirm(tr('该记录存在异常，已复核证据并确认保留？')))return
  auditRun(async()=>{
   const next=ledger.slice()
   next[i]={...row.v,decision:value,hold:!value}
@@ -1203,7 +1240,7 @@ function reviewDesk(c,r){
  $('filters').style.display='none'
  c.innerHTML=btn('← 毛色研究',"labSelect(0,'local')")+btn('离线审核库','show()',true)+btn('分析已审核样本',"labSelect(0,'reviewed')")
  if(!auditReady||!buildKnown){
-  r.innerHTML='<section class="box">'+esc(!buildKnown?'未知游戏构建，暂不开放签名与审核。':auditMsg||'正在打开本地审核库…')+'</section>';return
+  r.innerHTML='<section class="box">'+esc(!buildKnown?tr('未知游戏构建，暂不开放签名与审核。'):auditMsg||tr('正在打开本地审核库…'))+'</section>';return
  }
  const groups=auditGroups(),list=groups.filter(v=>!auditFilter||v.status===auditFilter).sort((a,b)=>['conflict','flag','pending','auto','trusted','pass','reject'].indexOf(a.status)-['conflict','flag','pending','auto','trusted','pass','reject'].indexOf(b.status))
  const pages=Math.max(1,Math.ceil(list.length/20))
@@ -1211,17 +1248,17 @@ function reviewDesk(c,r){
  const count=research.samples.filter(localEvidence).length
  const lines=list.slice(auditPage*20,auditPage*20+20).map(({v,x,index,status,score,warnings,usable})=>{
   const e=x.evidence
-  const detail=`<details><summary>${v.source.slice(0,12)}…</summary><div style="max-width:310px;white-space:normal;overflow-wrap:anywhere">${status==='auto'?'本机签名与当前配对一致，快照区间正常，个体唯一消失。<br>':v.hold?'已暂停自动审核。<br>':''}记录 ID　${v.id}<br>采集者　${v.source}<br>发布者　${v.publisher||'备份重新核验'}<br>原始评分　${score}（${e.raw}）<br>毛色代码　${esc(e.coat)}<br>猎获前 ${e.lead} 秒　${e.prior}<br>猎获后 ${e.lag} 秒　${e.post}</div></details>`
-  return ['<input class="auditChoice" type="checkbox" aria-label="选择样本" value="'+index+'">',cn(x.name)+' · '+sex(x.sex),x.seed,coatLabel(x.name,x.actual),detail,auditLabels[status]+(status==='pass'&&!usable?' · 已去重':'')+warnings.map(w=>'<br><small>'+w+'</small>').join(''),
+  const detail=`<details><summary>${v.source.slice(0,12)}…</summary><div style="max-width:310px;white-space:normal;overflow-wrap:anywhere">${status==='auto'?'本机签名与当前配对一致，快照区间正常，个体唯一消失。<br>':v.hold?'已暂停自动审核。<br>':''}${tr("记录 ID")}　${v.id}<br>${tr("采集者")}　${v.source}<br>${tr("发布者")}　${v.publisher||'备份重新核验'}<br>${tr("原始评分")}　${score}（${e.raw}）<br>${tr("毛色代码")}　${esc(e.coat)}<br>${tr("猎获前")} ${e.lead} ${tr("秒")}　${e.prior}<br>${tr("猎获后")} ${e.lag} ${tr("秒")}　${e.post}</div></details>`
+  return ['<input class="auditChoice" type="checkbox" aria-label="选择样本" value="'+index+'">',cn(x.name)+' · '+sex(x.sex),x.seed,coatLabel(x.name,x.actual),detail,tr(auditLabels[status])+(status==='pass'&&!usable?' · 已去重':'')+warnings.map(w=>'<br><small>'+w+'</small>').join(''),
   (status!=='pass'&&status!=='conflict'?btn('通过',"decideAudit("+index+",'pass')"):'')+(status!=='reject'?btn('排除',"decideAudit("+index+",'reject')"):'')+((v.decision||status==="trusted")?btn('撤销',"decideAudit("+index+",'')"):'')]
  })
- r.innerHTML=`<section class="box"><div class="line"><h2>本地审核与签名发布</h2><small>Steam 构建 ${esc(research.build)}</small></div>
- <p>本地可签名 ${count} / ${research.samples.length} 条。导出含种子、物种、性别、日志毛色、原始评分、相对时间、快照摘要和公开密钥。相同密钥的记录可关联。</p>
- <div class="row">${btn('审核本地样本','auditRun(()=>autoLocal(true))',true)}${btn('导出签名采集包','auditRun(()=>signLocal(true))')}<label class="file">导入签名包<input hidden type=file accept=".json" onchange="importAudit(this.files[0])"></label>${btn('导出审核发布包','auditRun(publishReviewed)')}</div>
- <p><label><input type="checkbox" onchange="setAutomatic(this.checked)" ${autoProof?'checked':''}> 启动和刷新后自动审核本地样本</label></p>${publisherTools()}<p role="status">${esc(auditMsg)}</p>
- <details><summary>如何核对来源和等级</summary><p style="overflow-wrap:anywhere">本机公钥指纹　${identityText}</p><p>请与贡献者另行核对完整指纹。每把密钥可关联多条记录，一人也可拥有多把密钥。签名验证内容和来源密钥，不能确认存档真实、未使用 MOD 或采集者身份。快照摘要用于比对原件，无法单独复现配对。</p><p>旧版无签名样本只在社区参考中使用。未信任的签名包先待审，异常需复核，冲突组暂时隔离。已通过的样本按物种、性别、种子去重。已信任发布者可自动通过。</p></details></section>`+
- cards([['本机自动通过',groups.filter(v=>v.status==='auto').length],['人工通过',groups.filter(v=>v.status==='pass').length],['可信发布',groups.filter(v=>v.status==='trusted').length],['待审核',groups.filter(v=>v.status==='pending').length],['异常与冲突',groups.filter(v=>['flag','conflict'].includes(v.status)).length],['可用于研究',groups.filter(v=>v.usable).length]])+
- `<section class="box"><div class="line"><h2>逐条复核　${list.length}</h2>${targetSelect('auditFilter','全部状态',auditLabels,auditFilter,'auditFilter=this.value;auditPage=0;show()')}</div><div class="row"><label><input type="checkbox" onchange="document.querySelectorAll('.auditChoice').forEach(el=>el.checked=this.checked)"> 全选本页</label>${btn('批量通过',"batchAudit('pass')")}${btn('批量排除',"batchAudit('reject')")}${btn('批量撤销',"batchAudit('')")}</div>${lines.length?table('选择 物种 种子 日志毛色 来源与证据 状态 操作',lines):'<p>暂无记录。可先把本地样本送审，或导入其他玩家的签名包。</p>'}
+ r.innerHTML=`<section class="box"><div class="line"><h2>${tr("本地审核与签名发布")}</h2><small>Steam ${tr("构建")} ${esc(research.build)}</small></div>
+ <p>${uiMessage('本地可签名 {0} / {1} 条。导出含种子、物种、性别、日志毛色、原始评分、相对时间、快照摘要和公开密钥。相同密钥的记录可关联。',count,research.samples.length)}</p>
+ <div class="row">${btn('审核本地样本','auditRun(()=>autoLocal(true))',true)}${btn('导出签名采集包','auditRun(()=>signLocal(true))')}<label class="file">${tr("导入签名包")}<input hidden type=file accept=".json" onchange="importAudit(this.files[0])"></label>${btn('导出审核发布包','auditRun(publishReviewed)')}</div>
+ <p><label><input type="checkbox" onchange="setAutomatic(this.checked)" ${autoProof?'checked':''}> ${tr("启动和刷新后自动审核本地样本")}</label></p>${publisherTools()}<p role="status">${esc(tr(auditMsg))}</p>
+ <details><summary>${tr("如何核对来源和等级")}</summary><p style="overflow-wrap:anywhere">${tr("本机公钥指纹")}　${identityText}</p><p>${tr("请与贡献者另行核对完整指纹。每把密钥可关联多条记录，一人也可拥有多把密钥。签名验证内容和来源密钥，不能确认存档真实、未使用 MOD 或采集者身份。快照摘要用于比对原件，无法单独复现配对。")}</p><p>${tr("旧版无签名样本只在社区参考中使用。未信任的签名包先待审，异常需复核，冲突组暂时隔离。已通过的样本按物种、性别、种子去重。已信任发布者可自动通过。")}</p></details></section>`+
+ cards([[tr('本机自动通过'),groups.filter(v=>v.status==='auto').length],[tr('人工通过'),groups.filter(v=>v.status==='pass').length],[tr('可信发布'),groups.filter(v=>v.status==='trusted').length],[tr('待审核'),groups.filter(v=>v.status==='pending').length],[tr('异常与冲突'),groups.filter(v=>['flag','conflict'].includes(v.status)).length],[tr('可用于研究'),groups.filter(v=>v.usable).length]])+
+ `<section class="box"><div class="line"><h2>${tr("逐条复核")}　${list.length}</h2>${targetSelect('auditFilter','全部状态',auditLabels,auditFilter,'auditFilter=this.value;auditPage=0;show()')}</div><div class="row"><label><input type="checkbox" onchange="document.querySelectorAll('.auditChoice').forEach(el=>el.checked=this.checked)"> ${tr("全选本页")}</label>${btn('批量通过',"batchAudit('pass')")}${btn('批量排除',"batchAudit('reject')")}${btn('批量撤销',"batchAudit('')")}</div>${lines.length?table('选择 物种 种子 日志毛色 来源与证据 状态 操作',lines):'<p>'+tr("暂无记录")+'。'+tr("可先把本地样本送审，或导入其他玩家的签名包。")+'</p>'}
  <div class="row">${btn('上一页','auditPage=Math.max(0,auditPage-1);show()')} ${auditPage+1} / ${pages} ${btn('下一页','auditPage++;show()')}</div></section>`
  for(const el of r.querySelectorAll('button,input'))el.disabled=auditBusy
 }
@@ -1229,7 +1266,7 @@ function reviewDesk(c,r){
 
 
 function diag80(){
- return {lastRefreshIssue:sessionStorage.getItem('lastIssue90')||'none',backgroundMemory:document.hidden?'lowRequested':'normal',version:'0.90-beta',build:research.build,revision:research.revision,species:speciesIds.length,
+ return {lastRefreshIssue:sessionStorage.getItem('lastIssue90')||'none',backgroundMemory:document.hidden?'lowRequested':'normal',version:'0.91-beta',build:research.build,revision:research.revision,species:speciesIds.length,
   maps:new Set(A.map(x=>x[0])).size,population:A.length,trophies:B.length,logs:hunts.length,
   unmappedSpecies:A.filter(x=>!own(R,x[1])).length,unknownCoats:A.filter(x=>!F[x[6]]&&x[3]!==5).length,
   unknownLevels:A.filter(x=>!x[9]).length,paired:research.samples.length,reviewReady:auditReady,
@@ -1237,23 +1274,23 @@ function diag80(){
 }
 function settings80(){
  const d=diag80()
- return `<section class="box"><h2>后台与通知</h2><div class="row">
- <label><input type="checkbox" ${prefs.tray?'checked':''} onchange="setPref('tray',this.checked);syncTray()">最小化到托盘并继续检查</label>
- <label><input type="checkbox" ${prefs.toast?'checked':''} onchange="setPref('toast',this.checked)">Windows 新目标提醒</label></div>
- <p>双击托盘图标恢复窗口，右键可退出。关闭主窗口会退出应用。</p></section>
- <section class="box"><div class="line"><h2>数据诊断</h2>${btn('导出脱敏报告',"dl('WildAtlas-diagnostics',diag80())")}</div>
- <p>已读 ${d.maps} 张地图，${d.population} 只动物。物种待核 ${d.unmappedSpecies}，毛色待核 ${d.unknownCoats}，等级待核 ${d.unknownLevels}，异常区间 ${d.invalidPeriods}。</p>
- <small>报告含版本、计数、状态及本次运行最近的刷新错误类别，不含存档路径或照片。请勿将完整备份当作诊断文件。</small></section>
- <section class="box"><div class="line"><h2>荒野图鉴 · 0.90 Beta</h2>${btn('重新查看引导','welcome80Show()')}</div><p>非官方内部测试版，资料许可仍在核对。来源和隐私边界见随包说明。仅在你主动导出后生成分享文件。</p></section>`
+ return `<section class="box"><h2>${tr("后台与通知")}</h2><div class="row">
+ <label><input type="checkbox" ${prefs.tray?'checked':''} onchange="setPref('tray',this.checked);syncTray()">${tr("最小化到托盘并继续检查")}</label>
+ <label><input type="checkbox" ${prefs.toast?'checked':''} onchange="setPref('toast',this.checked)">${tr("Windows 新目标提醒")}</label></div>
+ <p>${tr("双击托盘图标恢复窗口，右键可退出。关闭主窗口会退出应用。")}</p></section>
+ <section class="box"><div class="line"><h2>${tr("数据诊断")}</h2>${btn('导出脱敏报告',"dl('WildAtlas-diagnostics',diag80())")}</div>
+ <p>${tr("已读")} ${d.maps} ${tr("张地图")}，${d.population} ${tr("只动物")}。${tr("物种待核")} ${d.unmappedSpecies}，${tr("毛色待核")} ${d.unknownCoats}，${tr("等级待核")} ${d.unknownLevels}，${tr("异常区间")} ${d.invalidPeriods}。</p>
+ <small>${tr("报告含版本、计数、状态及本次运行最近的刷新错误类别，不含存档路径或照片。请勿将完整备份当作诊断文件。")}</small></section>
+ <section class="box"><div class="line"><h2>${tr("荒野图鉴")} · 0.91 Beta</h2>${btn('重新查看引导','welcome80Show()')}</div><p>${tr("非官方内部测试版，资料许可仍在核对。来源和隐私边界见随包说明。仅在你主动导出后生成分享文件。")}</p></section>`
 }
 function syncTray(){sendNative(prefs.tray?'trayOn':'trayOff')}
 function welcome80Show(){
  const d=$('welcome80')||document.createElement('dialog')
  d.id='welcome80';d.style.cssText='padding:0;width:min(590px,94vw);border:0;border-radius:18px'
- d.innerHTML=`<div class="albumBanner"><small>WILD ATLAS　 /　 0.90 BETA</small><h2>欢迎来到荒野图鉴</h2><p>本地读取存档，个人收藏保存在这台电脑。</p></div>
- <div style="padding:18px 26px"><h2>${diag80().maps} 张地图　·　${fmt(A.length)} 只动物</h2><p>种群来自游戏快照。奖牌按评分线计算，实际结算可能降级。等级和毛色是估算或预测，请以游戏为准。</p>
- <p>按 Ctrl + K 查找物种或页面。先在设置中核对账号，再从收藏清单标记心愿，在出猎计划中寻找目标。换电脑前请在设置中创建完整备份。</p>
- <div class="row">${[['refresh','自动刷新'],['daily','每日备份'],['tray','最小化到托盘'],['toast','桌面提醒']].map(([k,t])=>`<label><input type="checkbox" id="w-${k}" ${(k==='refresh'?$('autoRead').checked:prefs[k])?'checked':''}> ${t}</label>`).join('')}</div>
+ d.innerHTML=`<div class="albumBanner"><small>WILD ATLAS　 /　 0.91 BETA</small>${languageMenu()}<h2>${tr("欢迎来到荒野图鉴")}</h2><p>${tr("本地读取存档，个人收藏保存在这台电脑。")}</p></div>
+ <div style="padding:18px 26px"><h2>${diag80().maps} ${tr("张地图")}　·　${fmt(A.length)} ${tr("只动物")}</h2><p>${tr("种群来自游戏快照。奖牌按评分线计算，实际结算可能降级。等级和毛色是估算或预测，请以游戏为准。")}</p>
+ <p>${tr("按 Ctrl + K 查找物种或页面。先在设置中核对账号，再从收藏清单标记心愿，在出猎计划中寻找目标。换电脑前请在设置中创建完整备份。")}</p>
+ <div class="row">${[['refresh','自动刷新'],['daily','每日备份'],['tray','最小化到托盘'],['toast','桌面提醒']].map(([k,t])=>`<label><input type="checkbox" id="w-${k}" ${(k==='refresh'?$('autoRead').checked:prefs[k])?'checked':''}> ${tr(t)}</label>`).join('')}</div>
  <div class="row" style="margin-top:20px">${btn('检查账号与数据','finishWelcome(10)')}${btn('开始使用　→','finishWelcome(7)',true)}</div></div>`
  if(!d.isConnected)document.body.append(d)
  d.showModal()
@@ -1347,7 +1384,7 @@ function fieldAlert(){
 function fieldRead(){for(const t of fieldDB.tasks)t.unread=false;keep();$('fieldAlert')?.remove();show()}
 function fieldStart(x){
  const a=tracking[x[0]],pred=F[x[6]],k=fieldKey(x)
- if(!buildKnown||!a||a.rollback||a.ambiguous||!research.currentMaps.includes(x[0])||!liveIndex.get(identity(x))||!x[8]||!pred||isFabled(pred)||x[3]===5)return alert('快照或毛色证据不足，无法建任务。')
+ if(!buildKnown||!a||a.rollback||a.ambiguous||!research.currentMaps.includes(x[0])||!liveIndex.get(identity(x))||!x[8]||!pred||isFabled(pred)||x[3]===5)return alert(tr('快照或毛色证据不足，无法建任务。'))
  if(fieldDB.tasks.some(t=>identity(t.row)===identity(x)&&!t.cancel&&t.result.code!==5))return fieldGo(1)
  const t={row:x.slice(0,10),pred,start:a.now,revision:research.revision,created:fieldClock(),unread:false}
  t.result=fieldResolve(t)
@@ -1356,7 +1393,7 @@ function fieldStart(x){
 }
 function fieldStop(i){
  const t=fieldDB.tasks[i]
- if(!confirm('停止追踪，并取消该个体的定向标记？'))return
+ if(!confirm(tr('停止追踪，并取消该个体的定向标记？')))return
  t.cancel=true;delete dd.targets[fieldKey(t.row)];t.result=fieldResolve(t);t.unread=false;keep();show()
 }
 function fieldGo(mode,n=fieldSpecies){
@@ -1367,10 +1404,10 @@ function fieldTasks(){
  fieldSync()
  const list=fieldDB.tasks.map((t,i)=>{
   const x=t.row,r=t.result,h=hunts.findIndex(h=>h.id===r.id)
-  return [(t.unread?'● ':'')+fieldStates[r.code],cn(x[1])+' · '+sex(x[2]),mapName(x[0]),coatLabel(x[1],t.pred),r.actual?coatLabel(x[1],r.actual):'—','<details><summary>'+esc(r.reason)+'</summary>快照 '+esc(t.start)+'<br>评分 '+x[4]+' · 种子 '+x[8]+'<br>规则 '+esc(t.revision)+'</details>',h>=0?btn('猎获详情','huntDialog('+h+')'):[0,1,4].includes(r.code)?btn('停止','fieldStop('+i+')'):'—']
+  return [(t.unread?'● ':'')+tr(fieldStates[r.code]),cn(x[1])+' · '+sex(x[2]),mapName(x[0]),coatLabel(x[1],t.pred),r.actual?coatLabel(x[1],r.actual):'—','<details><summary>'+esc(r.reason)+'</summary>'+tr("快照")+' '+esc(t.start)+'<br>'+tr("评分")+' '+x[4]+' · 种子 '+x[8]+'<br>'+tr("规则")+' '+esc(t.revision)+'</details>',h>=0?btn('猎获详情','huntDialog('+h+')'):[0,1,4].includes(r.code)?btn('停止','fieldStop('+i+')'):'—']
  })
  const archive=Object.entries(state.desk84).filter(([k,v])=>k!==dscope&&v.field?.tasks?.length).map(([k,v])=>'<p>'+esc(k)+'　历史任务 '+v.field.tasks.length+' 项，未完成的任务已因构建变化失效。</p>').join('')
- return '<section class="box"><div class="row"><h2>当前构建 · '+list.length+' 项任务</h2>'+btn('全部已读','fieldRead()')+btn('选择目标',"fieldCandidates(fieldSpecies)")+'</div><p>保存个体与猎获前快照时间。刷新后核对消失区间、种子、性别、原始评分与日志证据。仅消失不能证明已猎获。</p>'+(list.length?table('进度 目标 地图 预测 实测 依据 操作',list):'<p>从「毛色覆盖与目标」点击「建任务」，猎获后刷新存档即可。</p>')+archive+'</section>'
+ return '<section class="box"><div class="row"><h2>'+tr("当前构建")+' · '+countLabel(list.length,'项任务','task')+'</h2>'+btn('全部已读','fieldRead()')+btn('选择目标',"fieldCandidates(fieldSpecies)")+'</div><p>'+tr("保存个体与猎获前快照时间。刷新后核对消失区间、种子、性别、原始评分与日志证据。仅消失不能证明已猎获。")+'</p>'+(list.length?table('进度 目标 地图 预测 实测 依据 操作',list):'<p>'+tr("从「毛色覆盖与目标」点击「建任务」，猎获后刷新存档即可。")+'</p>')+archive+'</section>'
 }
 function fieldRows(){
  const rows=new Map(),blocked=new Set(),seen=new Set()
@@ -1401,11 +1438,11 @@ function fieldRows(){
  return {rows:[...rows.values()],blocked:blocked.size}
 }
 function fieldTrust(list){
- if(!list.length)return '未验证'
+ if(!list.length)return tr('未验证')
  const misses=list.filter(x=>x.actual!==x.pred).length
- if(misses)return misses>=3?'多次偏差':'存在争议'
- if(list.length<10||list.filter(x=>heldSeed(x.seed)).length<3)return '初步支持'
- return new Set(list.map(x=>x.source)).size>1?'多来源支持':'多次吻合'
+ if(misses)return misses>=3?tr('多次偏差'):tr('存在争议')
+ if(list.length<10||list.filter(x=>heldSeed(x.seed)).length<3)return tr('初步支持')
+ return new Set(list.map(x=>x.source)).size>1?tr('多来源支持'):tr('多次吻合')
 }
 function fieldOverview(){
  const {rows,blocked}=fieldRows(),by=new Map(),live=new Map()
@@ -1431,9 +1468,9 @@ function fieldOverview(){
  }).filter(x=>(!fieldMap||live.has(x.n))&&(!fieldFilter||({empty:!x.list.length,error:x.misses,rare:x.rare,low:x.list.length<10,diff:x.diff,eligible:x.eligible})[fieldFilter])).sort((a,b)=>b.misses-a.misses||b.list.length-a.list.length||+!!b.eligible-+!!a.eligible)
  const count=items.reduce((s,x)=>s+x.list.length,0),errors=items.reduce((s,x)=>s+x.misses,0)
  const filters={empty:'尚未研究',error:'存在偏差',low:'不足 10 条',rare:'稀有待验证',diff:'启用规则有分歧',eligible:'可研究'}
- return '<div class="row fieldTools"><select onchange="fieldFilter=this.value;show()">'+[['','全部进度'],...Object.entries(filters)].map(([k,t])=>opt(k,t).replace('<option ',k===fieldFilter?'<option selected ':'<option ')).join('')+'</select><select onchange="fieldMap=this.value;show()">'+[['','全部地图'],...research.currentMaps.map(i=>[String(i),mapName(i)])].map(([k,t])=>opt(k,t).replace('<option ',k===fieldMap?'<option selected ':'<option ')).join('')+'</select>'+[0,1,2].map(i=>btn(i?sex(i):'全部性别','fieldSex='+i+';show()',fieldSex===i)).join('')+'</div>'+
+ return '<div class="row fieldTools"><select onchange="fieldFilter=this.value;show()">'+[['','全部进度'],...Object.entries(filters)].map(([k,t])=>opt(k,t).replace('<option ',k===fieldFilter?'<option selected ':'<option ')).join('')+'</select><select onchange="fieldMap=this.value;show()">'+[['','全部地图'],...research.currentMaps.map(i=>[String(i),mapName(i)])].map(([k,t])=>opt(k,t).replace('<option ',k===fieldMap?'<option selected ':'<option ')).join('')+'</select>'+[0,1,2].map(i=>btn(i?sex(i):tr('全部性别'),'fieldSex='+i+';show()',fieldSex===i)).join('')+'</div>'+
  cards([['显示物种',items.length],['有样本',items.filter(x=>x.list.length).length],['有效种子',count],['预测偏差',errors]])+
- '<section class="box"><h2>普通毛色 · 组合覆盖</h2><p>地图限定可选目标，统计使用该物种在所有地图的有效样本。排除冲突种子 '+blocked+' 个。支持程度仅描述已观测样本。</p>'+
+ '<section class="box"><h2>'+tr("普通毛色")+' · '+tr("组合覆盖")+'</h2><p>'+tr('地图限定可选目标，统计使用该物种在所有地图的有效样本。')+' '+tr("排除冲突种子")+' '+blocked+(isEnglish?'. ':' 个。')+tr("支持程度仅描述已观测样本。")+'</p>'+
  table('物种 种子 覆盖 吻合率 样本表现 研究',items.map(x=>[names[x.n],x.list.length,x.covered+' / '+x.total,rate(x.list.length-x.misses,x.list.length),fieldTrust(x.list),btn('验证',"fieldGo(2,'"+x.n+"')")+btn(x.rare?'稀有目标':x.diff?'规则分歧':'找目标',"fieldCandidates('"+x.n+"')")]))+'</section>'
 }
 let fieldChoices=[]
@@ -1441,7 +1478,7 @@ function fieldFreeze(i){
  const {name,gender,rule}=fieldChoices[i]
  const prior=new Set([...research.samples,...(auditReady?reviewedSamples():[])].filter(x=>x.name===name&&x.sex===gender).map(x=>x.seed))
  const t={name,gender,rule,revision:research.revision,prior:[...prior],date:fieldClock()}
- if(fieldDB.trials.some(y=>y.name===name&&y.gender===gender&&JSON.stringify(y.rule)===JSON.stringify(rule)&&y.revision===research.revision))return alert('该方案已经冻结。')
+ if(fieldDB.trials.some(y=>y.name===name&&y.gender===gender&&JSON.stringify(y.rule)===JSON.stringify(rule)&&y.revision===research.revision))return alert(tr('该方案已经冻结。'))
  fieldDB.trials.unshift(t);keep();show()
 }
 function fieldForward(t,list){
@@ -1452,7 +1489,7 @@ function fieldTest(){
  fieldChoices=[]
  const {rows}=fieldRows(),list=rows.filter(x=>speciesKey(x.name)===fieldSpecies)
  const info=analyzeLab(list)
- let html='<section class="box"><div class="row"><select onchange="fieldSpecies=this.value;show()">'+speciesIds.map(n=>opt(n,names[n]).replace('<option ',n===fieldSpecies?'<option selected ':'<option ')).join('')+'</select>'+btn('寻找目标','fieldCandidates(fieldSpecies)')+btn('原始实验室','labSelect(0,labSource);visit(3)')+'</div><p>按种子固定分组，约 20% 留出。训练满 10 条后自动筛选前三个方案。冻结后只统计此后新增的本地独立种子，不自动替换内置规则。</p></section>'
+ let html='<section class="box"><div class="row"><select onchange="fieldSpecies=this.value;show()">'+speciesIds.map(n=>opt(n,names[n]).replace('<option ',n===fieldSpecies?'<option selected ':'<option ')).join('')+'</select>'+btn('寻找目标','fieldCandidates(fieldSpecies)')+btn('原始实验室','labSelect(0,labSource);visit(3)')+'</div><p>'+tr("按种子固定分组，约 20% 留出。训练满 10 条后自动筛选前三个方案。冻结后只统计此后新增的本地独立种子，不自动替换内置规则。")+'</p></section>'
  const score=(xs,fn)=>xs.length?xs.filter(x=>fn(x)===x.actual).length+' / '+xs.length:'—'
  for(const group of info.results){
   const {name,gender,shortlist}=group,all=list.filter(x=>x.name===name&&x.sex===gender),train=all.filter(x=>!heldSeed(x.seed)),test=all.filter(x=>heldSeed(x.seed))
@@ -1461,30 +1498,30 @@ function fieldTest(){
   const scores=models.map(r=>{
    const predict=x=>r.base?x.pred:packGuess(r,x.seed)
    const i=fieldChoices.push({name,gender,rule:{title:r.title,entries:r.entries,draw:r.draw}})-1
-   return [r.title,score(train,predict),score(test,predict),r.base?'基准':btn('冻结方案','fieldFreeze('+i+')')]
+   return [ruleLabel(r.title),score(train,predict),score(test,predict),r.base?tr('基准'):btn('冻结方案','fieldFreeze('+i+')')]
   })
   const coats=new Set(all.flatMap(x=>[x.actual,x.pred]))
   const matrix=[...coats].map(c=>{
    const pred=all.filter(x=>x.pred===c),actual=all.filter(x=>x.actual===c)
-   return [coatLabel(name,c),tierNames[tierIndex.get(coatGroup(name,gender,c))]||'待核实',pred.length,actual.length,fieldTrust(pred),actual.filter(x=>x.pred!==c).length]
+   return [coatLabel(name,c),tr(tierNames[tierIndex.get(coatGroup(name,gender,c))]||'待核实'),pred.length,actual.length,fieldTrust(pred),actual.filter(x=>x.pred!==c).length]
   })
   const errors=Object.entries(group.matrix).filter(([k])=>{const [a,b]=k.split('|');return a!==b}).map(([k,v])=>[...k.split('|').map(c=>coatLabel(name,c)),v])
-  html+='<section class="box"><h2>'+sex(gender)+' · '+group.count+' 条　'+group.status+'</h2>'+table('规则 训练吻合 留出吻合 新样本验证',scores)+'<h3>按预测毛色核对</h3>'+table('毛色 稀有度 预测 实测 预测表现 漏判',matrix)+(errors.length?'<h3>偏差分组</h3>'+table('内置预测 实际毛色 次数',errors):'')+'</section>'
+  html+='<section class="box"><h2>'+sex(gender)+' · '+uiMessage('{0} 条',group.count)+'　'+tr(group.status)+'</h2>'+table('规则 训练吻合 留出吻合 新样本验证',scores)+'<h3>'+tr("按预测毛色核对")+'</h3>'+table('毛色 稀有度 预测 实测 预测表现 漏判',matrix)+(errors.length?'<h3>'+tr('偏差分组')+'</h3>'+table('内置预测 实际毛色 次数',errors):'')+'</section>'
  }
- if(!info.results.length)html+='<section class="box">暂无符合条件的有效种子。可先寻找目标，完成猎获后刷新。</section>'
+ if(!info.results.length)html+='<section class="box">'+tr("暂无符合条件的有效种子。可先寻找目标，完成猎获后刷新。")+'</section>'
  const trials=[]
  fieldDB.trials.forEach((t,i)=>{
   if(speciesKey(t.name)!==fieldSpecies)return
   const fresh=fieldForward(t,list)
-  trials.push([sex(t.gender),esc(t.rule.title),esc(t.date),score(fresh,x=>x.pred),t.revision===research.revision?score(fresh,x=>packGuess(t.rule,x.seed)):'版本已变',btn('移除','fieldRemove('+i+')')])
+  trials.push([sex(t.gender),esc(ruleLabel(t.rule.title)),esc(t.date),score(fresh,x=>x.pred),t.revision===research.revision?score(fresh,x=>packGuess(t.rule,x.seed)):tr('版本已变'),btn('移除','fieldRemove('+i+')')])
  })
- return html+'<section class="box"><h2>冻结方案 · 后续独立验证</h2>'+(trials.length?table('性别 方案 冻结时间 内置吻合 方案吻合 操作',trials):'<p>暂无冻结方案。已查看的留出结果只供比较，不能替代新样本验证。</p>')+'</section>'
+ return html+'<section class="box"><h2>'+tr("冻结方案 · 后续独立验证")+'</h2>'+(trials.length?table('性别 方案 冻结时间 内置吻合 方案吻合 操作',trials):'<p>'+tr("暂无冻结方案。已查看的留出结果只供比较，不能替代新样本验证。")+'</p>')+'</section>'
 }
-function fieldRemove(i){if(confirm('移除该冻结方案？猎获记录将保留。')){fieldDB.trials.splice(i,1);keep();show()}}
+function fieldRemove(i){if(confirm(tr('移除该冻结方案？猎获记录将保留。'))){fieldDB.trials.splice(i,1);keep();show()}}
 function fieldRender(){
  $('chips').innerHTML=''
  const controls=['物种总览','研究任务','规则验证'].map((s,i)=>btn(s+(i===1&&fieldUnread()?' · '+fieldUnread():''),'fieldMode='+i+';show()',fieldMode===i)).join('')
- $('report').innerHTML='<div class="row dbar">'+controls+(fieldMode===1?'':btn('含审核样本','fieldShared=!fieldShared;show()',fieldShared)+btn('排除定向','fieldNatural=!fieldNatural;show()',fieldNatural))+'</div>'+[fieldOverview,fieldTasks,fieldTest][fieldMode]()+ '<details class="box"><summary>统计依据与限制</summary><p>普通毛色按物种、性别和种子去重。排除定向仅作用于本地记录，外部样本的猎获目的未知。审核来源按签名密钥区分，不能证明是不同玩家。至少 10 条且留出 3 条全部吻合才显示多次吻合或多来源支持。出现 1 至 2 次偏差标为争议，至少 3 次显示多次偏差。这些是展示门槛，无法保证新个体一定吻合。</p></details>'
+ $('report').innerHTML='<div class="row dbar">'+controls+(fieldMode===1?'':btn('含审核样本','fieldShared=!fieldShared;show()',fieldShared)+btn('排除定向','fieldNatural=!fieldNatural;show()',fieldNatural))+'</div>'+[fieldOverview,fieldTasks,fieldTest][fieldMode]()+ '<details class="box"><summary>'+tr("统计依据与限制")+'</summary><p>'+tr("普通毛色按物种、性别和种子去重。排除定向仅作用于本地记录，外部样本的猎获目的未知。审核来源按签名密钥区分，不能证明是不同玩家。至少 10 条且留出 3 条全部吻合才显示多次吻合或多来源支持。出现 1 至 2 次偏差标为争议，至少 3 次显示多次偏差。这些是展示门槛，无法保证新个体一定吻合。")+'</p></details>'
 }
 fieldSync()
 initAudit.then(()=>{if(tab===12&&fieldShared)show()})
@@ -1526,15 +1563,15 @@ function pbChecks(i,h,ids){
  let pending=false
  const body=ids.map((id,j)=>{
   const k=pbLink(h,id)
-  if(k&&state.done[id])return btn('查看 '+huntGoalName(id),'viewHuntGoal('+i+','+j+')')
+  if(k&&state.done[id])return btn(tr('查看')+' '+huntGoalName(id),'viewHuntGoal('+i+','+j+')')
   pending=true
-  return '<label class="huntCheck"><input type="checkbox" checked value="'+j+'"> '+huntGoalName(id)+(state.done[id]?' · 追加个体':'')+'</label>'
+  return '<label class="huntCheck"><input type="checkbox" checked value="'+j+'"> '+huntGoalName(id)+(state.done[id]?' · '+tr('追加个体'):'')+'</label>'
  }).join('')
- return body+(pending?'<p>同一次猎获共享照片和资料，已有其他个体会保留。</p>'+btn('确认录入','saveHunt('+i+')',true):ids.length?'':'<p>暂无可安全录入的项目。</p>')
+ return body+(pending?'<p>'+tr("同一次猎获共享照片和资料，已有其他个体会保留。")+'</p>'+btn('确认录入','saveHunt('+i+')',true):ids.length?'':'<p>'+tr("暂无可安全录入的项目。")+'</p>')
 }
 function pbFresh(h){
  const v=dd.notes[h.id],x=huntEvent(h),b=B[h.spec]
- return {map:h.map==null?'':mapName(h.map),date:h.time.replace(' ','T'),score:String(h.score),medal:med[h.rank]||'',coat:h.valid?huntColor(h):'',weight:String(v?.w||b?.[5]||x?.[5]||''),source:pbSource(h)}
+ return {map:h.map==null?'':zhMaps[h.map]||mapName(h.map),date:h.time.replace(' ','T'),score:String(h.score),medal:zhMed[h.rank]||'',coat:h.valid?(zhFurs[h.actual]||huntColor(h)):'',weight:String(v?.w||b?.[5]||x?.[5]||''),source:pbSource(h)}
 }
 async function saveHunt(i){
  const h=collectionSource(i),ids=huntGoals(h),d=$('huntDialog')
@@ -1558,7 +1595,7 @@ async function saveHunt(i){
    next.fields[k]=f;next.done[id]=true
   }
   localStorage.setItem(cache,JSON.stringify(next));state=next;show(page);huntDialog(i)
- }catch{alert('录入失败，请检查本地存储。')}finally{d.inert=false}
+ }catch{alert(tr('录入失败，请检查本地存储。'))}finally{d.inert=false}
 }
 function pbFill(k){
  const h=hunts.find(h=>h.id===state.fields[k]?.source&&!deletedHunts.has(h.id))
@@ -1582,7 +1619,7 @@ function pbRows(){
  B.forEach((b,j)=>{if(!linked.has(j)&&trusted(b))add(collectionSource(-j-1),-j-1)})
  for(const k of pbKeys()){
   const [n,key]=pbRoot(k).split('/'),f=state.fields[k]||{},r=idx.get(f.source)
-  const c=goals[key]?Object.keys(D[n]).find(a=>Z[a]===f.coat||dget(n,'label/'+a)===f.coat):key==='COAT_BRONZE'?'BRONZE':key
+  const c=goals[key]?Object.keys(D[n]).find(a=>zhFurs[a]===f.coat||englishTerm(a)===f.coat||dget(n,'label/'+a)===f.coat):key==='COAT_BRONZE'?'BRONZE':key
   if(r&&r.n===n){r.k=k;r.c||=c;r.w||=+f.weight||0;continue}
   if(!f.date&&!f.score&&!f.weight&&!f.coat&&!f.source)continue
   const s=f.score&&Number.isFinite(+f.score)?+f.score:null
@@ -1644,16 +1681,16 @@ function pbPage(c,r){
  const all=pbList.filter(x=>(!pbOnly||x.k)&&(!pbSpecies||pbSpecies===x.n)),stats=pbStats(all)
  const actions={diamond:'钻石评分',rare:'稀有及极稀有',very:'极稀有',super:'超级稀有',go:'Great One',best:'个人最佳'}
  const list=all.filter(x=>!pbFilter||({diamond:x.rank===4,rare:x.rare,very:x.tier==='very',super:x.super,go:x.go,best:[stats.get(x.n).s,stats.get(x.n).w].includes(x)})[pbFilter])
- c.innerHTML='<select id=pbPick onchange="pbSpecies=this.value;show()">'+opt('','全部物种')+speciesIds.map(n=>opt(n,names[n])).join('')+'</select>'+btn('仅已收藏','pbOnly=!pbOnly;show()',pbOnly)+btn('全部猎物',"pbFilter='';show()",!pbFilter)+Object.entries(actions).map(([k,v])=>btn(v,"pbFilter='"+k+"';show()",pbFilter===k)).join('')
+ c.innerHTML='<select id=pbPick onchange="pbSpecies=this.value;show()">'+opt('',tr('全部物种'))+speciesIds.map(n=>opt(n,names[n])).join('')+'</select>'+btn('仅已收藏','pbOnly=!pbOnly;show()',pbOnly)+btn('全部猎物',"pbFilter='';show()",!pbFilter)+Object.entries(actions).map(([k,v])=>btn(v,"pbFilter='"+k+"';show()",pbFilter===k)).join('')
  $('pbPick').value=pbSpecies
  const link=(x,t)=>x?btn(esc(t),'pbOpen('+pbList.indexOf(x)+')'):'—'
  const summary=[...stats.values()].sort((a,b)=>b.count-a.count).map(x=>[btn(names[x.n],"pbSpecies='"+x.n+"';show()"),x.count,link(x.s,x.s?.s.toFixed(4)),link(x.w,x.w?.w),x.diamonds,x.rare,link(x.first,x.first?.date.slice(0,10))])
- const news=(pbData?.news||[]).flatMap(a=>{const x=pbList.find(t=>t.id===a.id&&t.i!=null);return x?[[names[x.n],a.key==='s'?'评分':'体重 kg',a.old,a.value,link(x,'查看猎获')]]:[]})
- const rows=list.slice(page*25,page*25+25).map(x=>[names[x.n],esc(x.date||'—'),x.s??'—',x.w||'—',esc(x.c?dget(x.n,'label/'+x.c)||'—':'—'),x.go?'Great One':tag(x.rank),x.super?'超级稀有':tierNames[x.tier]||'—',link(x,x.i==null?'收藏':'猎获')+(x.k&&x.i!=null?btn('收藏','pbOpen('+pbList.indexOf(x)+',true)'):'')])
- r.innerHTML=(news.length?'<section class="box"><h2>新纪录 '+btn('全部已读','pbRead()')+'</h2>'+table('物种 项目 此前 当前 详情',news)+'</section>':'')+
- cards([['已知个体',all.length],['已收藏',all.filter(x=>x.k).length],['钻石评分',all.filter(x=>x.rank===4).length],['超级稀有',all.filter(x=>x.super).length],['Great One',all.filter(x=>x.go).length]])+
- '<section class="box"><h2>物种个人纪录</h2><p>当前范围含猎获日志 '+all.filter(x=>x.i>=0).length+' 条、补充标本 '+all.filter(x=>x.i<0).length+' 件、独立收藏 '+all.filter(x=>x.i==null).length+' 件。同一来源仅计一次，手工档案独立计算。点击纪录查看详情。特殊筛选只影响下方明细。</p>'+(summary.length?table('物种 个体 最高评分 最大体重(kg) 钻石 稀有 首次获得',summary):'暂无已知记录')+'</section>'+
- '<section class="box"><div class="row"><h2>'+(actions[pbFilter]||'猎物明细')+' · '+list.length+'</h2>'+(page?btn('上一页','show('+(page-1)+')'):'')+(list.length>(page+1)*25?btn('下一页','show('+(page+1)+')'):'')+'</div><p>超级稀有按钻石评分与稀有或极稀有毛色共同判定。未知性别且稀有度不一致时不推断。</p>'+(rows.length?table('物种 时间 评分 kg 毛色 评分牌 分类 详情',rows):'暂无符合条件的个体')+'</section>'
+ const news=(pbData?.news||[]).flatMap(a=>{const x=pbList.find(t=>t.id===a.id&&t.i!=null);return x?[[names[x.n],tr(a.key==='s'?'评分':'体重 kg'),a.old,a.value,link(x,tr('查看猎获'))]]:[]})
+ const rows=list.slice(page*25,page*25+25).map(x=>[names[x.n],esc(x.date||'—'),x.s??'—',x.w||'—',esc(x.c?(isEnglish?englishTerm(x.c):dget(x.n,'label/'+x.c))||'—':'—'),x.go?'Great One':tag(x.rank),x.super?tr('超级稀有'):tr(tierNames[x.tier])||'—',link(x,x.i==null?'收藏':'猎获')+(x.k&&x.i!=null?btn('收藏','pbOpen('+pbList.indexOf(x)+',true)'):'')])
+ r.innerHTML=(news.length?'<section class="box"><h2>'+tr("新纪录")+' '+btn('全部已读','pbRead()')+'</h2>'+table('物种 项目 此前 当前 详情',news)+'</section>':'')+
+ cards([[tr('已知个体'),all.length],[tr('已收藏'),all.filter(x=>x.k).length],['钻石评分',all.filter(x=>x.rank===4).length],['超级稀有',all.filter(x=>x.super).length],['Great One',all.filter(x=>x.go).length]])+
+ '<section class="box"><h2>'+tr("物种个人纪录")+'</h2><p>'+uiMessage('当前范围含猎获日志 {0} 条、补充标本 {1} 件、独立收藏 {2} 件。同一来源仅计一次，手工档案独立计算。点击纪录查看详情。特殊筛选只影响下方明细。',all.filter(x=>x.i>=0).length,all.filter(x=>x.i<0).length,all.filter(x=>x.i==null).length)+'</p>'+(summary.length?table('物种 个体 最高评分 最大体重(kg) 钻石 稀有 首次获得',summary):tr('暂无已知记录'))+'</section>'+
+ '<section class="box"><div class="row"><h2>'+(tr(actions[pbFilter]||tr('猎物明细')))+' · '+list.length+'</h2>'+(page?btn('上一页','show('+(page-1)+')'):'')+(list.length>(page+1)*25?btn('下一页','show('+(page+1)+')'):'')+'</div><p>'+tr("超级稀有按钻石评分与稀有或极稀有毛色共同判定。未知性别且稀有度不一致时不推断。")+'</p>'+(rows.length?table('物种 时间 评分 kg 毛色 评分牌 分类 详情',rows):tr('暂无符合条件的个体'))+'</section>'
 }
 
 
@@ -1700,14 +1737,14 @@ function ecoRebuild(current,stats,intervals,match){
   const id=identity(x)
   rows.set(rows.has(id)?++serial:id,x)
  }
- points.push(ecoSummary(stats?.now||'当前',rows.values()))
+ points.push(ecoSummary(stats?.now||tr('当前'),rows.values()))
  let reason=''
- if(!stats||stats.rollback||stats.ambiguous||serial)reason='当前快照缺失、回退或身份重复'
+ if(!stats||stats.rollback||stats.ambiguous||serial)reason=tr('当前快照缺失、回退或身份重复')
  else for(const p of [...intervals].reverse()){
-  if(p.alert||p.excluded||p.end!==points[0].time){reason=p.alert||'存在无法区分的个体或快照中断';break}
+  if(p.alert||p.excluded||p.end!==points[0].time){reason=p.alert||tr('存在无法区分的个体或快照中断');break}
   const entries=p.events.filter(match)
   if(entries.some(x=>rows.has(identity(x))!==(x[10]===1))||new Set(entries.map(identity)).size!==entries.length){
-   reason='个体与相邻快照不一致';break
+   reason=tr('个体与相邻快照不一致');break
   }
   for(const x of entries)if(x[10]===1)rows.delete(identity(x));else rows.set(identity(x),x)
   points.unshift(ecoSummary(p.start,rows.values()))
@@ -1718,7 +1755,7 @@ function ecoRebuild(current,stats,intervals,match){
 function ecoDelta(a,b){
  if(a==null||b==null)return '—'
  const diff=+(b-a).toFixed(3)
- return diff?'<strong class="'+(diff>0?'gain':'loss')+'">'+(diff>0?'+':'')+diff+'</strong>':'持平'
+ return diff?'<strong class="'+(diff>0?'gain':'loss')+'">'+(diff>0?'+':'')+diff+'</strong>':tr('持平')
 }
 function ecoQuality(points){
  const first=points[0],now=points.at(-1),single=S.value!=='*'
@@ -1726,15 +1763,20 @@ function ecoQuality(points){
  const key=Object.hasOwn(fields,ecoMetric)?ecoMetric:'count'
  const rows=Object.entries(fields).map(([k,label])=>[btn(label,"ecoMetric='"+k+"';show()",k===key),points.length>1?ecoNum(first[k]):'—',ecoNum(now[k]),points.length>1?ecoDelta(first[k],now[k]):'—'])
  const values=points.map(p=>({time:p.time,value:p[key]==null?null:+p[key].toFixed(3)}))
- const graph=points.length>1?timeLineGraph(values,true).replaceAll(' 只</title>','</title>'):'<p>当前仅有一份可用快照，下一次种群变化后可比较。</p>'
+ const graph=points.length>1?timeLineGraph(values,true).replaceAll(' '+tr("只")+'</title>','</title>'):'<p>'+tr("当前仅有一份可用快照，下一次种群变化后可比较。")+'</p>'
  const bins=['无评分','青铜','白银','黄金','钻石','待核实']
- return '<div class="ecoCols"><section class="box"><h2>区间变化</h2>'+table('指标 起点 当前 变化',rows)+'</section><section class="box"><h2>'+fields[key]+' · '+points.length+' 份快照</h2>'+graph+'<p>点击指标切换曲线，横轴按快照排列。'+(single?'平均与最高评分只统计有正评分的普通个体，当前 '+now.scored+' 只。':'选择一个物种可比较平均与最高评分。')+'</p></section></div>'+
- '<section class="box"><h2>普通个体评分分布</h2><p>按当前评分线重算各快照，Great One 单列。历史等级取自留存记录，缺失时归入待核实。</p>'+table('快照 '+bins.join(' ')+' Great-One',points.slice().reverse().map(p=>[p.time,...p.bins,p.go]))+'</section>'+
- '<details class="box"><summary>各等级数量与变化</summary>'+table('快照 待核实 1级 2级 3级 4级 5级 6级 7级 8级 9级 GO',points.map((p,i)=>[p.time,...p.levels.map((v,l)=>v+(i&&v!==points[i-1].levels[l]?' ('+ecoDelta(points[i-1].levels[l],v)+')':''))]).reverse())+'</details>'
+ return '<div class="ecoCols"><section class="box"><h2>'+tr("区间变化")+'</h2>'+table('指标 起点 当前 变化',rows)+'</section><section class="box"><h2>'+tr(fields[key])+' · '+countLabel(points.length,'份快照','snapshot')+'</h2>'+graph+'<p>'+tr("点击指标切换曲线，横轴按快照排列。")+''+(single?uiMessage('平均与最高评分只统计有正评分的普通个体，当前 {0} 只。',now.scored):tr('选择一个物种可比较平均与最高评分。'))+'</p></section></div>'+
+ '<section class="box"><h2>'+tr("普通个体评分分布")+'</h2><p>'+tr("按当前评分线重算各快照，Great One 单列。历史等级取自留存记录，缺失时归入待核实。")+'</p>'+table('快照 '+bins.join(' ')+' Great-One',points.slice().reverse().map(p=>[p.time,...p.bins,p.go]))+'</section>'+
+ '<details class="box"><summary>'+tr("各等级数量与变化")+'</summary>'+table(isEnglish?'Snapshot Unverified 1 2 3 4 5 6 7 8 9 GO':'快照 待核实 1级 2级 3级 4级 5级 6级 7级 8级 9级 GO',points.map((p,i)=>[p.time,...p.levels.map((v,l)=>v+(i&&v!==points[i-1].levels[l]?' ('+ecoDelta(points[i-1].levels[l],v)+')':''))]).reverse())+'</details>'
 }
 function ecoDuration(a,b){
  const time=s=>Date.parse(s.replace(' ','T')+'Z')
  const seconds=(time(b)-time(a))/1000
+ if(isEnglish&&Number.isFinite(seconds)&&seconds>=0){
+  if(seconds<60)return seconds+' s'
+  const days=Math.floor(seconds/86400)
+  return (days?days+' d ':'')+Math.floor(seconds%86400/3600)+' h '+Math.floor(seconds%3600/60)+' min'
+ }
  return !Number.isFinite(seconds)||seconds<0?'—':seconds<60?seconds+' 秒':(seconds>=86400?Math.floor(seconds/86400)+' 天 ':'')+Math.floor(seconds%86400/3600)+' 小时 '+Math.floor(seconds%3600/60)+' 分'
 }
 function ecoHunts(periods,match,source=hunts){
@@ -1758,10 +1800,10 @@ function ecoHunts(periods,match,source=hunts){
   return [p.start,p.end,diamonds.length,go.length,gap]
  })
  const great=hits.filter(h=>h.rank===5||dd.notes[h.id]?.go)
- return cards([['可比区间猎获',hits.length],['钻石评分猎获',diamond.length],['上次钻石后猎获',last<0?'—':hits.length-last-1],['Great One 猎获',great.length]])+
- '<section class="box"><h2>新增钻石与 Great One</h2><p>间隔按两次发现新增钻石的快照结束时间计算。同一段内有多只时合计一次，无法确定实际生成时刻。</p>'+(adds.length?table('开始 结束 新增钻石 新增GO 钻石发现间隔',adds.reverse()):'暂无新增钻石或 Great One')+'</section>'+
- '<section class="box"><h2>钻石猎获间隔</h2><p>采用评分牌。时间是日志时间差，包含离线时间。仅计严格位于连续区间内、符合筛选且未删除的已知猎获。'+(S.value==='*'?'当前合并各物种，选择单一物种可查看该物种间隔。':'')+'</p>'+(diamond.length?table('时间 物种 评分 间隔 期间其他猎获 记录',diamond.reverse()):'暂无匹配的钻石猎获')+'</section>'+
- '<section class="box"><h2>Great One 猎获明细</h2>'+(great.length?table('时间 物种 性别 毛色 依据 详情',great.map(h=>[h.time,cn(h.name),h.sex?sex(h.sex):'—',huntColor(h),h.rank===5?'日志专属毛色':'手动实测',btn('详情','huntDialog('+hunts.indexOf(h)+')')])):'暂无符合条件的 Great One 猎获。')+'</section>'
+ return cards([[tr('可比区间猎获'),hits.length],[tr('钻石评分猎获'),diamond.length],[tr('上次钻石后猎获'),last<0?'—':hits.length-last-1],[tr('Great One 猎获'),great.length]])+
+ '<section class="box"><h2>'+tr("新增钻石与 Great One")+'</h2><p>'+tr("间隔按两次发现新增钻石的快照结束时间计算。同一段内有多只时合计一次，无法确定实际生成时刻。")+'</p>'+(adds.length?table('开始 结束 新增钻石 新增GO 钻石发现间隔',adds.reverse()):tr('暂无新增钻石或 Great One'))+'</section>'+
+ '<section class="box"><h2>'+tr("钻石猎获间隔")+'</h2><p>'+tr("采用评分牌。时间是日志时间差，包含离线时间。仅计严格位于连续区间内、符合筛选且未删除的已知猎获。")+''+(S.value==='*'?tr('当前合并各物种，选择单一物种可查看该物种间隔。'):'')+'</p>'+(diamond.length?table('时间 物种 评分 间隔 期间其他猎获 记录',diamond.reverse()):tr('暂无匹配的钻石猎获'))+'</section>'+
+ '<section class="box"><h2>'+tr("Great One 猎获明细")+'</h2>'+(great.length?table('时间 物种 性别 毛色 依据 详情',great.map(h=>[h.time,cn(h.name),h.sex?sex(h.sex):'—',huntColor(h),h.rank===5?'日志专属毛色':tr('手动实测'),btn('详情','huntDialog('+hunts.indexOf(h)+')')])):tr('暂无符合条件的 Great One 猎获。'))+'</section>'
 }
 function ecoGroups(p,match){
  const groups=new Map()
@@ -1773,24 +1815,24 @@ function ecoGroups(p,match){
  return [...groups.values()].filter(v=>v.lost.length).sort((a,b)=>b.lost.length-a.lost.length)
 }
 function ecoPairs(periods,match){
- if(!periods.length)return '<section class="box">需要至少两份连续快照才能查看替代候选。</section>'
+ if(!periods.length)return '<section class="box">'+tr("需要至少两份连续快照才能查看替代候选。")+'</section>'
  const opts=periods.slice().reverse()
  if(!opts[ecoPair])ecoPair=0
  const p=opts[ecoPair],groups=ecoGroups(p,match)
  const rows=(list,lost)=>list.map(x=>{
   const h=lost&&trackedLog(x,p),i=h?hunts.findIndex(y=>!deletedHunts.has(y.id)&&!y.conflict&&y.time===h.time&&dkey(y)===dkey(h)&&y.actual===h.actual):-1
-  return [x[8],ecoNum(x[4]),tag(ecoGrade(x)),levelName(ecoLevel(x)),x[5]||'—',lost?(i<0?'未关联':btn('猎获详情','huntDialog('+i+')')):liveIndex.get(identity(x))?watchButton(liveIndex.get(identity(x))):'已不在当前种群']
+  return [x[8],ecoNum(x[4]),tag(ecoGrade(x)),levelName(ecoLevel(x)),x[5]||'—',lost?(i<0?tr('未关联'):btn('猎获详情','huntDialog('+i+')')):liveIndex.get(identity(x))?watchButton(liveIndex.get(identity(x))):tr('已不在当前种群')]
  })
- return '<section class="box"><div class="row"><h2>同区间替代候选</h2><select id=ecoInterval onchange="ecoPair=+this.value;show()">'+opts.map((v,i)=>opt(i,v.start+' 至 '+v.end).replace('<option ',i===ecoPair?'<option selected ':'<option ')).join('')+'</select></div><p>按同一地图、物种、性别分组。消失个体与新增个体只在时间上相关，即使各一只也无法确认重生关系。点击分组查看全部候选。</p>'+
- (groups.map(({name,gender,lost,added},i)=>'<details class="ecoGroup" '+(i?'':'open')+'><summary>'+cn(name)+' · '+sex(gender)+'　消失 '+lost.length+'　新增 '+added.length+'</summary><h3>消失个体</h3>'+table('种子 评分 评分牌 等级 kg 猎获',rows(lost,true))+'<h3>新增候选</h3>'+(added.length?table('种子 评分 评分牌 等级 kg 追踪',rows(added,false)):'本区间未发现同组新增个体')+'</details>').join('')||'此区间没有符合筛选条件的消失个体')+'</section>'
+ return '<section class="box"><div class="row"><h2>'+tr("同区间替代候选")+'</h2><select id=ecoInterval onchange="ecoPair=+this.value;show()">'+opts.map((v,i)=>opt(i,v.start+' → '+v.end).replace('<option ',i===ecoPair?'<option selected ':'<option ')).join('')+'</select></div><p>'+tr("按同一地图、物种、性别分组。消失个体与新增个体只在时间上相关，即使各一只也无法确认重生关系。点击分组查看全部候选。")+'</p>'+
+ (groups.map(({name,gender,lost,added},i)=>'<details class="ecoGroup" '+(i?'':'open')+'><summary>'+cn(name)+' · '+sex(gender)+'　'+tr('消失')+' '+lost.length+'　'+tr('新增')+' '+added.length+'</summary><h3>'+tr("消失个体")+'</h3>'+table('种子 评分 评分牌 等级 kg 猎获',rows(lost,true))+'<h3>'+tr("新增候选")+'</h3>'+(added.length?table('种子 评分 评分牌 等级 kg 追踪',rows(added,false)):tr('本区间未发现同组新增个体'))+'</details>').join('')||tr('此区间没有符合筛选条件的消失个体'))+'</section>'
 }
 function ecoRender(c,r,match){
  const nav=ecoTitles.map((t,i)=>btn(t,'ecoMode='+i+';ecoPair=0;show()',ecoMode===i)).join('')
  if(!ecoMode){renderManager(c,r,match);c.insertAdjacentHTML('afterbegin','<div class="row ecoNav">'+nav+'</div>');return}
- c.innerHTML='<div class="row ecoNav">'+nav+targetSelect('managerRange','全部连续区间',{1:'最近 1 段',3:'最近 3 段',10:'最近 10 段'},managerRange,'managerRange=this.value;ecoPair=0;show()')+'</div>'
+ c.innerHTML='<div class="row ecoNav">'+nav+targetSelect('managerRange',tr('全部连续区间'),{1:'最近 1 段',3:'最近 3 段',10:'最近 10 段'},managerRange,'managerRange=this.value;ecoPair=0;show()')+'</div>'
  const stats=tracking[M.value],intervals=(stats?.periods||[]).slice(-Number(managerRange))
  const {points,periods,reason}=ecoRebuild(A.filter(match),stats,intervals,match)
- r.innerHTML='<div class="ecoHead"><b>'+mapName(+M.value)+' · '+(S.value==='*'?'全部物种':cn(S.value))+' · '+(g?sex(g):'全部性别')+'</b><small>'+points[0].time+(periods.length?' 至 '+points.at(-1).time:'')+'　'+periods.length+' 段可比</small></div>'+(reason?'<p class="loss">已停止向前还原，'+esc(reason)+'</p>':'')+(ecoMode===1?ecoQuality(points):ecoMode===2?ecoHunts(periods,match):ecoPairs(periods,match))
+ r.innerHTML='<div class="ecoHead"><b>'+mapName(+M.value)+' · '+(S.value==='*'?tr('全部物种'):cn(S.value))+' · '+(g?sex(g):tr('全部性别'))+'</b><small>'+points[0].time+(periods.length?' → '+points.at(-1).time:'')+'　'+countLabel(periods.length,'段可比','comparable interval')+'</small></div>'+(reason?'<p class="loss">'+tr("已停止向前还原")+'，'+esc(tr(reason))+'</p>':'')+(ecoMode===1?ecoQuality(points):ecoMode===2?ecoHunts(periods,match):ecoPairs(periods,match))
  const graph=r.querySelector('.timeGraph');if(graph)graph.scrollLeft=graph.scrollWidth
 }
 
@@ -1803,8 +1845,8 @@ function uiSave(){try{localStorage.setItem(uiKey,JSON.stringify(uiPrefs))}catch{
 function uiAppearance(){
  document.body.classList.toggle('smallRail',!!uiPrefs.small)
  document.body.classList.toggle('dense',!!uiPrefs.dense)
- $('uiDensity').textContent=uiPrefs.dense?'舒展':'紧凑'
- $('uiDensity').title='切换为'+$('uiDensity').textContent+'布局'
+ $('uiDensity').textContent=uiPrefs.dense?tr('舒展'):tr('紧凑')
+ $('uiDensity').title=isEnglish?'Toggle layout density':'切换为'+$('uiDensity').textContent+'布局'
  $('uiRail').setAttribute('aria-expanded',!uiPrefs.small)
 }
 function uiSwitch(k){uiPrefs[k]=!uiPrefs[k];uiSave();uiAppearance()}
@@ -1842,7 +1884,7 @@ function uiTrack(){
  $('uiBack').disabled=!uiPast.length;$('uiNext').disabled=!uiFuture.length
  $('uiHint').textContent=[
  '筛选动物，展开评分和预测依据','管理毛色、评级和个人纪录','对比连续快照，追踪种群变化','比较毛色规则与配对证据','从未完成的收藏中选择本次目标','关注个体，查看出现和消失记录','从猎获日志录入个人收藏','保护区动态与近期猎获','查看物种、评分线与分布','查看种群变化提醒','管理本地数据与偏好','核对资料、等级和预测覆盖','选择研究目标，验证毛色规则'
- ][tab]
+ ].map(tr)[tab]
 }
 window.addEventListener('scroll',()=>{if(uiLast)uiLast.y=scrollY},{passive:true})
 function uiTables(){
@@ -1853,14 +1895,14 @@ function uiTables(){
   if(initial.length<2&&heads.length<7)continue
   const bar=document.createElement('div')
   bar.className='uiTable'
-  bar.innerHTML='<small>'+initial.length+' 行'+(initial.length>1?'　点击列名排序 · 仅当前表页':'')+'</small><button type="button">展开表格 ↗</button>'
+  bar.innerHTML='<small>'+initial.length+' '+tr('行')+(initial.length>1?'　'+tr('点击列名排序')+' · '+tr('仅当前表页'):'')+'</small><button type="button">'+tr("展开表格")+' ↗</button>'
   block.before(bar)
   bar.lastChild.onclick=()=>uiFull(block,bar)
   if(initial.length<2||initial.some(r=>r.cells.length!==heads.length))continue
   const cmp=new Intl.Collator('zh-CN',{numeric:true})
   heads.forEach((th,i)=>{
    if(/操作|详情|追踪|关注|录入|照片|计划|证据|依据/.test(th.textContent)||th.children.length)return
-   th.tabIndex=0;th.classList.add('order89');th.title='升序、降序、恢复原顺序'
+   th.tabIndex=0;th.classList.add('order89');th.title=tr('升序、降序、恢复原顺序')
    th.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();th.click()}}
    th.onclick=()=>{
     const dir=th.getAttribute('aria-sort')==='ascending'?-1:th.getAttribute('aria-sort')==='descending'?0:1
@@ -1889,50 +1931,50 @@ function uiFull(block,bar){
  if(uiExpanded){uiClose();return}
  uiExpanded={block,bar,y:scrollY}
  block.classList.add('full89');bar.classList.add('full89bar')
- bar.lastChild.textContent='收起表格 · Esc'
+ bar.lastChild.textContent=tr('收起表格 · Esc')
  document.body.classList.add('viewTable')
 }
 function uiClose(){
  if(!uiExpanded)return
  const {block,bar}=uiExpanded;uiExpanded=null
  block.classList.remove('full89');bar.classList.remove('full89bar')
- bar.lastChild.textContent='展开表格 ↗';document.body.classList.remove('viewTable')
+ bar.lastChild.textContent=tr('展开表格')+' ↗';document.body.classList.remove('viewTable')
 }
 function uiFold(){
  const chips=$('chips'),items=[...chips.children],more=document.createElement('div')
  more.className='row uiMore'
  const label=document.createElement('small')
- label.textContent='评分牌';items[0]?.after(label)
+ label.textContent=tr('评分牌');items[0]?.after(label)
  for(const el of items.slice(8))more.append(el)
  const active=[rare,proofFilter,need,tierPick,q].filter(Boolean).length
  const toggle=document.createElement('button')
  function set(open){
-  toggle.textContent='更多条件'+(active?' · '+active:'')+(open?' ︿':' ﹀')
+  toggle.textContent=tr('更多条件')+(active?' · '+active:'')+(open?' ︿':' ﹀')
   more.hidden=!open;toggle.setAttribute('aria-expanded',open)
  }
  toggle.onclick=()=>{uiPrefs.more=more.hidden;set(uiPrefs.more);uiSave()}
  set(!!active||uiPrefs.more===true);chips.append(toggle,more)
 }
 function uiResult(){
- const needle=$('uiInput').value.trim().toLowerCase()
+ const needle=searchText($('uiInput').value)
  const rows=[]
  const add=(label,meta,fn)=>rows.push({label,meta,fn})
- tabs.forEach((t,i)=>{if(t.includes(needle))add(t,'页面',()=>uiNav(i))})
+ tabs.forEach((t,i)=>{if([t,zhTabs[i],enText[zhTabs[i]]].some(v=>v?.toLowerCase().includes(needle)))add(t,tr('页面'),()=>uiNav(i))})
  for(const n of speciesIds){
-  if(![names[n],oldNames[n],english(n),dget(n,'en'),bookData[n]?.[0]].some(s=>s?.toLowerCase().includes(needle)))continue
+  if(!speciesSearchText(n).includes(needle))continue
   const a=dnames(n).find(k=>uiLive.has(k))
-  if(a)add(names[n],'种群 · '+dget(n,'en'),()=>visit(0,'*',a))
-  add(names[n],'收藏清单',()=>{visit(1);openShelf(2,n)})
-  add(names[n],'物种百科',()=>{bookAnimal=n;visit(8)})
-  add(names[n],'毛色验证',()=>fieldGo(2,n))
+  if(a)add(names[n],tr('种群')+' · '+(isEnglish?zhNames[n]:dget(n,'en')),()=>visit(0,'*',a))
+  add(names[n],tr('收藏清单'),()=>{visit(1);openShelf(2,n)})
+  add(names[n],tr('物种百科'),()=>{bookAnimal=n;visit(8)})
+  add(names[n],tr('毛色验证'),()=>fieldGo(2,n))
  }
  const out=$('uiResults')
  out.replaceChildren()
  rows.slice(0,80).forEach(({label,meta,fn})=>{
-  const b=document.createElement('button');b.innerHTML='<b>'+esc(label)+'</b><small>'+esc(meta)+' ↗</small>'
+  const b=document.createElement('button');b.innerHTML='<b>'+esc(tr(label))+'</b><small>'+esc(tr(meta))+' ↗</small>'
   b.onclick=()=>{$('uiQuick').close();fn()};out.append(b)
  })
- if(!rows.length)out.textContent='没有匹配项，试试物种英文名或页面名称。'
+ if(!rows.length)out.textContent=tr('没有匹配项，试试物种英文名或页面名称。')
  out.scrollTop=0
 }
 const uiLive=new Set(A.map(x=>x[1]))
@@ -1941,12 +1983,12 @@ function uiSearch(){
  $('uiInput').value='';uiResult();$('uiQuick').showModal();$('uiInput').focus()
 }
 function uiInstall(){
- $('heading').insertAdjacentHTML('beforebegin','<div id="uiArrows"><button id="uiBack" title="返回 · Alt + ←" onclick="uiBack()">‹</button><button id="uiNext" title="前进 · Alt + →" onclick="uiBack(true)">›</button></div>')
+ $('heading').insertAdjacentHTML('beforebegin','<div id="uiArrows"><button id="uiBack" title="'+tr("返回 · Alt + ←")+'" onclick="uiBack()">‹</button><button id="uiNext" title="'+tr("前进 · Alt + →")+'" onclick="uiBack(true)">›</button></div>')
  $('heading').insertAdjacentHTML('beforeend','<small id="uiHint"></small>')
  $('heading').insertAdjacentHTML('afterend','<button id="uiDensity" onclick="uiSwitch(\'dense\')"></button>')
- document.querySelector('.logo').insertAdjacentHTML('afterend','<button id="uiSearch" onclick="uiSearch()" title="搜索物种与页面 · Ctrl + K"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15L21 21"/></svg><span>快速查找</span><kbd>Ctrl K</kbd></button>')
- $('railEnd').insertAdjacentHTML('beforebegin','<button id="uiRail" onclick="uiSwitch(\'small\')" title="展开或收起导航">⇆ <span>收起导航</span></button>')
- document.body.insertAdjacentHTML('beforeend','<dialog id="uiQuick" aria-label="快速查找"><div class="row"><input type="search" id="uiInput" placeholder="输入物种中文名、英文名或页面名称"><button onclick="$(\'uiQuick\').close()">Esc</button></div><div id="uiResults"></div></dialog>')
+ document.querySelector('.logo').insertAdjacentHTML('afterend','<button id="uiSearch" onclick="uiSearch()" title="'+tr('搜索物种与页面 · Ctrl + K')+'"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15L21 21"/></svg><span>'+tr('快速查找')+'</span><kbd>Ctrl K</kbd></button>')
+ $('railEnd').insertAdjacentHTML('beforebegin','<button id="uiRail" onclick="uiSwitch(\'small\')" title="'+tr('展开或收起导航')+'">⇆ <span>'+tr("收起导航")+'</span></button>')
+ document.body.insertAdjacentHTML('beforeend','<dialog id="uiQuick" aria-label="'+tr('快速查找')+'"><div class="row"><input type="search" id="uiInput" placeholder="'+tr("输入物种中文名、英文名或页面名称")+'"><button onclick="$(\'uiQuick\').close()">Esc</button></div><div id="uiResults"></div></dialog>')
  $('uiInput').oninput=uiResult
  document.addEventListener('keydown',e=>{
   if(e.isComposing)return
@@ -1972,13 +2014,15 @@ function show(p=0){
 }
 
 
+$('uiDensity').insertAdjacentHTML('beforebegin',languageMenu())
+$('refreshSave').textContent='↻ '+tr('刷新存档')
 const rawObservations=/*OBSERVATIONS*/
 function independentLibrary(){
  const total=rawObservations.reduce((a,r)=>a+r[2],0)
  const first=rawObservations.slice(0,12).map(([sp,coat,n,lo,hi])=>[sp,coat,n,lo.toFixed(3),hi.toFixed(3)])
- return '<section class="box"><h2>本地实测库</h2><p>本构建猎获日志共 '+total+' 条，涉及 '+new Set(rawObservations.map(r=>r[0])).size+' 个物种代码、'+rawObservations.length+' 组物种与毛色组合。</p><p>仅统计游戏日志原始代码。评分范围代表已观察到的样本，不能用来确定奖牌线或自然生成率。</p>'+
- (first.length?'<details><summary>查看记录最多的 12 组</summary>'+table('物种代码 毛色代码 记录数 最低评分 最高评分',first)+'</details>':'')+
- '<div class="row">'+btn('导出实测汇总','exportObserved()')+btn('录入实测资料','manualFact()')+btn('查看核对记录','manualFact(true)')+'</div><p>个人核对记录 '+(state.observedFacts||[]).length+' 条。独立库不改写现有预测和评分。</p></section>'
+ return '<section class="box"><h2>'+tr("本地实测库")+'</h2><p>'+tr("本构建猎获日志共")+' '+total+(isEnglish?', covering ':' 条，涉及 ')+new Set(rawObservations.map(r=>r[0])).size+(isEnglish?' species codes and ':' 个物种代码、')+rawObservations.length+' '+tr("组物种与毛色组合")+'。</p><p>'+tr("仅统计游戏日志原始代码。评分范围代表已观察到的样本，不能用来确定奖牌线或自然生成率。")+'</p>'+
+ (first.length?'<details><summary>'+tr('查看记录最多的 12 组')+'</summary>'+table('物种代码 毛色代码 记录数 最低评分 最高评分',first)+'</details>':'')+
+ '<div class="row">'+btn('导出实测汇总','exportObserved()')+btn('录入实测资料','manualFact()')+btn('查看核对记录','manualFact(true)')+'</div><p>'+tr("个人核对记录")+' '+(state.observedFacts||[]).length+(isEnglish?'. ':' 条。')+tr("独立库不改写现有预测和评分。")+'</p></section>'
 }
 function exportObserved(){
  dl('WildAtlas-observations-'+research.build,{format:'observations-1',build:research.build,source:'local-harvest-log',columns:['speciesId','coatId','count','minObservedScore','maxObservedScore'],rows:rawObservations})
@@ -1990,21 +2034,21 @@ function manualFact(list=false){
  const facts=state.observedFacts||[]
  const d=document.createElement('dialog')
  d.style.cssText='padding:24px;width:min(780px,95vw);border-radius:14px'
- d.innerHTML='<div class="line"><h2>实测资料 · 手工核对</h2><button id="closeFact">关闭</button></div>'+
- (list?(facts.length?table('物种 项目 实测值 依据 构建 操作',facts.map((f,i)=>[esc(f.species),esc(f.type),esc(f.value),esc(f.source),esc(f.build),'<button data-remove="'+i+'">移除</button>'])):'暂无核对记录。'):
- '<form><p>只填自己核对过的数据。奖牌线请以游戏内评分表为准。</p><div class="row"><input name="species" required maxlength="100" placeholder="物种名称或代码"><select name="type">'+['物种','毛色','白银线','黄金线','钻石线','地图分布','等级'].map(t=>opt(t,t)).join('')+'</select><input required maxlength="100" name="value" placeholder="实测值"><input required maxlength="100" name="source" placeholder="核对依据，如游戏评分表"><button class="on">保存</button></div></form>')
+ d.innerHTML='<div class="line"><h2>'+tr('实测资料 · 手工核对')+'</h2><button id="closeFact">'+tr("关闭")+'</button></div>'+
+ (list?(facts.length?table('物种 项目 实测值 依据 构建 操作',facts.map((f,i)=>[esc(f.species),esc(tr(f.type)),esc(f.value),esc(f.source),esc(f.build),'<button data-remove="'+i+'">'+tr("移除")+'</button>'])):tr('暂无核对记录。')):
+ '<form><p>'+tr('只填自己核对过的数据。奖牌线请以游戏内评分表为准。')+'</p><div class="row"><input name="species" required maxlength="100" placeholder="'+tr('物种名称或代码')+'"><select name="type">'+['物种','毛色','白银线','黄金线','钻石线','地图分布','等级'].map(t=>opt(t,t)).join('')+'</select><input required maxlength="100" name="value" placeholder="'+tr('实测值')+'"><input required maxlength="100" name="source" placeholder="'+tr('核对依据，如游戏评分表')+'"><button class="on">'+tr("保存")+'</button></div></form>')
  document.body.append(d);d.onclose=()=>d.remove();d.querySelector('#closeFact').onclick=()=>d.close()
  function save(items){
   const next={...state,observedFacts:items}
-  try{localStorage.setItem(cache,JSON.stringify(next))}catch{return alert('空间不足，未保存。')}
+  try{localStorage.setItem(cache,JSON.stringify(next))}catch{return alert(tr('空间不足，未保存。'))}
   state=next;d.close();show()
  }
- for(const b of d.querySelectorAll('[data-remove]'))b.onclick=()=>{if(confirm('移除这条手工记录？'))save(facts.filter((_,i)=>i!==+b.dataset.remove))}
+ for(const b of d.querySelectorAll('[data-remove]'))b.onclick=()=>{if(confirm(tr('移除这条手工记录？')))save(facts.filter((_,i)=>i!==+b.dataset.remove))}
  const form=d.querySelector('form')
  if(form)form.onsubmit=e=>{
   e.preventDefault()
   const f={...Object.fromEntries(new FormData(form)),date:new Date().toISOString(),build:String(research.build)}
-  if(!factOK(f))return alert('请填完整信息，评分线应为正数。')
+  if(!factOK(f))return alert(tr('请填完整信息，评分线应为正数。'))
   save(facts.concat(f))
  }
  d.showModal()
@@ -2015,7 +2059,8 @@ const sendNative=s=>native.postMessage(s)
 const idleAtlas=()=>!document.querySelector('dialog[open]')&&!document.querySelector('input:focus,textarea:focus,select:focus')&&(!document.hidden||prefs.tray)
 function busyAtlas(b){
  refreshBtn.disabled=b
- refreshBtn.innerText=b?'正在读取…':'↻ 刷新存档'
+ for(const menu of document.querySelectorAll('select.language'))menu.disabled=b
+ refreshBtn.innerText=b?tr('正在读取…'):'↻ '+tr('刷新存档')
  $('nav').inert=document.querySelector('main').inert=b
 }
 refreshBtn.onclick=()=>sendNative('refresh')
@@ -2023,17 +2068,17 @@ native.addEventListener('message',e=>{
  if(typeof e.data==='string'&&e.data.startsWith('issue90|')){sessionStorage.setItem('lastIssue90',e.data.split('|')[1]);return}
  switch(e.data){
  case 'notices':visit(9);break
- case 'restoreDone':alert('已核对并恢复历史数据，收藏和照片已合并。');break
- case 'restoreFailed':alert('合并失败，已回退历史。请核对自动保存的恢复前备份。');break
+ case 'restoreDone':alert(tr('已核对并恢复历史数据，收藏和照片已合并。'));break
+ case 'restoreFailed':alert(tr('合并失败，已回退历史。请核对自动保存的恢复前备份。'));break
  case 'check':if(idleAtlas())sendNative('refresh');break
  case 'busy':busyAtlas(true);break
- case 'failed':busyAtlas(false);refreshMsg.textContent='存档读取失败，已保留上次快照。请等游戏保存完成后重试。';break
+ case 'failed':busyAtlas(false);refreshMsg.textContent=tr('存档读取失败，已保留上次快照。请等游戏保存完成后重试。');break
  case 'reload':
   try{sessionStorage.setItem(refreshKey,JSON.stringify(stateBeforeRefresh()))}catch{}
   location.reload();break
  }
 })
-$('refreshSave').insertAdjacentHTML('beforebegin','<label class="desktopAuto"><input type="checkbox" id="autoRead"> 自动刷新</label>')
+$('refreshSave').insertAdjacentHTML('beforebegin','<label class="desktopAuto"><input type="checkbox" id="autoRead"> '+tr("自动刷新")+'</label>')
 $('autoRead').checked=localStorage.getItem('auto-'+profile)!=='off'
 function syncAuto(){sendNative($('autoRead').checked?'auto':'manual')}
 $('autoRead').onchange=()=>{localStorage.setItem('auto-'+profile,$('autoRead').checked?'on':'off');syncAuto()}
@@ -2048,10 +2093,19 @@ sendNative('info')
 sendNative('interval|'+prefs.seconds)
 
 if(!localStorage.getItem('intro-'+profile)){
- $('refreshMsg').innerHTML='已有网页版收藏？在旧版「收藏清单」导出个人备份后，<label class="file">在此合并备份<input hidden type=file accept=".json" onchange="recover(this.files[0])"></label> <button class="quiet" id="dismissIntro">知道了</button>'
+ $('refreshMsg').innerHTML=''+tr("已有网页版收藏？在旧版「收藏清单」导出个人备份后，")+'<label class="file">'+tr("在此合并备份")+'<input hidden type=file accept=".json" onchange="recover(this.files[0])"></label> <button class="quiet" id="dismissIntro">'+tr("知道了")+'</button>'
  $('dismissIntro').onclick=()=>{localStorage.setItem('intro-'+profile,'1');$('refreshMsg').textContent=''}
 }
+sendNative('language|'+languageChoice)
 sendNative('ready');syncTray()
-if(!localStorage.getItem('welcome80-'+profile))welcome80Show()
+if(pendingWelcome||!localStorage.getItem('welcome80-'+profile)){
+ welcome80Show()
+ if(pendingWelcome){
+  for(const input of $('welcome80').querySelectorAll('input[type=checkbox]')){
+   if(typeof pendingWelcome[input.id]==='boolean')input.checked=pendingWelcome[input.id]
+  }
+  pendingWelcome=null
+ }
+}
 else if(prefs.daily)sendNative('daily')
 

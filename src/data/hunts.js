@@ -6,8 +6,8 @@ function intervalLogs(i){
  tab=6;huntMode=huntQuery='';options();show();window.scrollTo(0,0)
 }
 const huntPosition=h=>[h.map??-1,h.name,h.sex]
-const huntColor=h=>h.actual?coatLabel(h.name,h.actual):'待核实'
-const huntPlace=h=>h.map==null?'地图待核':mapName(h.map)
+const huntColor=h=>h.actual?coatLabel(h.name,h.actual):tr('待核实')
+const huntPlace=h=>h.map==null?tr('地图待核'):mapName(h.map)
 function huntGoals(h){
  const n=speciesKey(h.name),ids=[]
  if(!D[n]||h.conflict)return ids
@@ -17,7 +17,7 @@ function huntGoals(h){
 }
 function huntGoalName(id){
  const k=id.split('/')[1]
- return goals[k]||Z[k==='COAT_BRONZE'?'BRONZE':k]||k
+ return tr(goals[k])||Z[k==='COAT_BRONZE'?'BRONZE':k]||k
 }
 function huntEvent(h){
  if(h.seed==null)return null
@@ -33,18 +33,18 @@ function collectionSource(i){
 }
 function specimenAction(j){
  const i=-j-1,h=collectionSource(i),ids=huntGoals(h),n=ids.filter(missing).length
- if(h.conflict)return '<small class="entryHint">物种或结算待核实，暂缓录入</small>'
- const note=h.valid?'':'毛色需选定图鉴项并保存后才能录入'
+ if(h.conflict)return '<small class="entryHint">'+tr("物种或结算待核实，暂缓录入")+'</small>'
+ const note=h.valid?'':tr('毛色需选定图鉴项并保存后才能录入')
  return '<div class="entryHint">'+(note?'<small>'+note+'</small>':'')+
- (ids.length?btn(n?'录入收藏 · 可补 '+n+' 项':'查看已完成收藏','huntDialog('+i+')',!!n):'')+'</div>'
+ (ids.length?btn(n?uiMessage('录入收藏 · 可补 {0} 项',n):tr('查看已完成收藏'),'huntDialog('+i+')',!!n):'')+'</div>'
 }
 function huntDialog(i){
  const h=collectionSource(i),b=B[h.spec],x=huntEvent(h),d=$('huntDialog'),ids=huntGoals(h)
- const pairs=[['猎获时间',h.time],['地图',huntPlace(h)],['性别',h.sex?sex(h.sex):'待核实'],['难度等级（估算）',x?levelName(x[9]):'待核实'],['体重',x?.[5]||b?.[5]?(x?.[5]||b[5])+' kg':'—'],['评分',h.score],['按评分判牌',med[h.rank]||'待核实'],['游戏结算牌',b?med[4-b[9]]:'无匹配标本'],['种子',h.seed??'—'],['预测毛色',h.pred?coatLabel(h.name,h.pred):'—'],[i<0?'标本毛色':'日志毛色',i<0?(coat(b)||'待确认')+' · '+(coatSource(b)||'待确认'):huntColor(h)]]
+ const pairs=[[tr('猎获时间'),h.time],['地图',huntPlace(h)],['性别',h.sex?sex(h.sex):tr('待核实')],[tr('难度等级（估算）'),x?levelName(x[9]):tr('待核实')],['体重',x?.[5]||b?.[5]?(x?.[5]||b[5])+' kg':'—'],['评分',h.score],[tr('按评分判牌'),med[h.rank]||tr('待核实')],[tr('游戏结算牌'),b?med[4-b[9]]:tr('无匹配标本')],['种子',h.seed??'—'],['预测毛色',h.pred?coatLabel(h.name,h.pred):'—'],[i<0?'标本毛色':tr('日志毛色'),i<0?(coat(b)||tr('待确认'))+' · '+(coatSource(b)||tr('待确认')):huntColor(h)]]
  d.innerHTML='<div class="huntInside"><div class="line"><h2>'+cn(h.name)+'</h2>'+btn('关闭',"$('huntDialog').close()")+'</div>'+
- pairs.map(([k,v])=>'<div class="line"><small>'+k+'</small>'+esc(v)+'</div>').join('')+
- '<hr><h3>加入收藏清单</h3>'+(i<0&&!h.valid?'<small>仅可录入评分牌。请先校正并保存图鉴中的毛色。</small>':'')+pbChecks(i,h,ids)+
- (h.conflict?'<p class="loss">标本与种群冲突，已暂停录入。</p>':'')+'</div>'
+ pairs.map(([k,v])=>'<div class="line"><small>'+tr(k)+'</small>'+esc(v)+'</div>').join('')+
+ '<hr><h3>'+tr("加入收藏清单")+'</h3>'+(i<0&&!h.valid?'<small>'+tr("仅可录入评分牌。请先校正并保存图鉴中的毛色。")+'</small>':'')+pbChecks(i,h,ids)+
+ (h.conflict?'<p class="loss">'+tr("标本与种群冲突，已暂停录入。")+'</p>':'')+'</div>'
  if(!d.open)d.showModal()
 }
 function viewHuntGoal(i,j){
@@ -59,21 +59,21 @@ function readTrash(){
  return new Set(data)
 }
 let deletedHunts=new Set(),dateGroups=new Map(),huntNotice=''
-try{deletedHunts=readTrash()}catch{huntNotice='无法读取已删除记录，请检查浏览器存储。'}
+try{deletedHunts=readTrash()}catch{huntNotice=tr('无法读取已删除记录，请检查浏览器存储。')}
 function chooseHuntDays(restore){
- const d=$('huntDays'),verb=restore?'恢复':'删除'
+ const d=$('huntDays')
  const groups=dateGroups.get(restore)
- d.innerHTML='<form class="huntInside"><div class="line"><h2>按日期'+verb+'</h2><button type="button" class="quiet" aria-label="关闭">✕</button></div>'+
- '<p>'+(restore?'列出所有已删除记录，恢复后仍按当前条件筛选。':'仅删除当前筛选结果中所选日期的记录，包含所有分页。可从「已删除」恢复。')+'</p>'+
- '<div class="dayList">'+Array.from(groups,([day,ids])=>'<label><input type="checkbox" value="'+day+'">'+day+'<small class="push">'+ids.length+' 条</small></label>').join('')+'</div>'+
- '<small>仅影响本浏览器中当前账号的猎获中心，保留存档、收藏和种群统计。</small>'+
- '<div class="line"><span role="status"></span><button type="submit" class="'+(restore?'on':'erase')+'">确认'+verb+'</button></div></form>'
+ d.innerHTML='<form class="huntInside"><div class="line"><h2>'+tr(restore?'按日期恢复':'按日期删除')+'</h2><button type="button" class="quiet" aria-label="'+tr("关闭")+'">✕</button></div>'+
+ '<p>'+(restore?tr('列出所有已删除记录，恢复后仍按当前条件筛选。'):tr('仅删除当前筛选结果中所选日期的记录，包含所有分页。可从「已删除」恢复。'))+'</p>'+
+ '<div class="dayList">'+Array.from(groups,([day,ids])=>'<label><input type="checkbox" value="'+day+'">'+day+'<small class="push">'+uiMessage('{0} 条',ids.length)+'</small></label>').join('')+'</div>'+
+ '<small>'+tr("仅影响本浏览器中当前账号的猎获中心，保留存档、收藏和种群统计。")+'</small>'+
+ '<div class="line"><span role="status"></span><button type="submit" class="'+(restore?'on':'erase')+'">'+tr(restore?'确认恢复':tr('确认删除'))+'</button></div></form>'
  const form=d.querySelector('form')
  form.querySelector('.quiet').onclick=()=>d.close()
  const chosen=()=>Array.from(form.querySelectorAll('input:checked'),el=>el.value)
  const ids=()=>chosen().flatMap(day=>groups.get(day))
  form.onchange=()=>{
-  form.querySelector('span').textContent=chosen().length+' 天 · '+ids().length+' 条'
+  form.querySelector('span').textContent=uiMessage('{0} 天 · {1} 条',chosen().length,ids().length)
   form.querySelector('[type=submit]').disabled=!chosen().length
  }
  form.onsubmit=e=>{
@@ -85,20 +85,20 @@ function chooseHuntDays(restore){
    for(const id of selected)restore?next.delete(id):next.add(id)
    localStorage.setItem(trashKey,JSON.stringify([...next]))
    deletedHunts=next
-  }catch{alert('保存失败，未更改记录。请检查浏览器存储。');return}
-  huntNotice='已'+verb+' '+chosen().length+' 天的 '+selected.length+' 条猎获记录。'
+  }catch{alert(tr('保存失败，未更改记录。请检查浏览器存储。'));return}
+  huntNotice=uiMessage(restore?'已恢复 {0} 天的 {1} 条猎获记录。':tr('已删除 {0} 天的 {1} 条猎获记录。'),chosen().length,selected.length)
   d.close();show(page)
  }
  form.onchange();d.showModal();d.scrollTop=0
 }
 function renderHunts(c,r,match){
- const filters={pending:'可补收藏',paired:'种群配对',diamond:'评分钻石',spec:'有结算牌',diff:'毛色有出入',unknown:'待核实'}
+ const filters={pending:'可补收藏',paired:'种群配对',diamond:'评分钻石',spec:'有结算牌',diff:'毛色有出入',unknown:tr('待核实')}
  c.innerHTML=targetSelect('huntMode','全部猎获',filters,huntMode,'huntMode=this.value;show()')+
  '<input type="search" id="huntQuery" aria-label="搜索猎获" placeholder="毛色、日期或种子" value="'+esc(huntQuery)+'" onchange="huntQuery=this.value.trim();show()">'
  if(huntPeriod)c.innerHTML+=btn(huntPeriod.start+' → '+huntPeriod.end+' ×','huntPeriod=null;show()',true)
  const list=hunts.map((h,i)=>({h,i,ids:huntGoals(h).filter(missing)})).filter(({h,ids})=>{
    if(deletedHunts.has(h.id)||huntPeriod&&!(huntPeriod.start<h.time&&h.time<huntPeriod.end))return false
-  if(!match(huntPosition(h))||![huntColor(h),h.time,h.seed??'',cn(h.name)].join(' ').includes(huntQuery))return false
+  if(!match(huntPosition(h))||!huntMatches(h,huntQuery))return false
   return !huntMode||({pending:ids.length,paired:h.seed!=null,diamond:h.rank===4,spec:h.spec!=null,diff:h.pred&&h.pred!==h.actual,unknown:!h.valid||!h.sex||h.map==null||h.conflict})[huntMode]
  })
  const removed=hunts.filter(h=>deletedHunts.has(h.id))
@@ -111,17 +111,17 @@ function renderHunts(c,r,match){
    groups.get(day).push(h.id)
   }
  }
- c.innerHTML+='<button id="deleteDays" '+(list.length?'':'disabled')+' onclick="chooseHuntDays(false)">按日期删除</button>'+
- '<button id="restoreDays" '+(removed.length?'':'disabled')+' onclick="chooseHuntDays(true)">已删除（'+removed.length+'）</button>'+
+ c.innerHTML+='<button id="deleteDays" '+(list.length?'':'disabled')+' onclick="chooseHuntDays(false)">'+tr("按日期删除")+'</button>'+
+ '<button id="restoreDays" '+(removed.length?'':'disabled')+' onclick="chooseHuntDays(true)">'+tr("已删除")+'（'+removed.length+'）</button>'+
  '<small role="status">'+huntNotice+'</small>'
  huntNotice=''
  const pages=Math.max(1,Math.ceil(list.length/25));page=Math.min(page,pages-1)
  const rows=list.slice(page*25,page*25+25).map(({h,i,ids})=>[
-  btn(ids.length?'可补 '+ids.length+' 项':'查看详情','huntDialog('+i+')',!!ids.length),cn(h.name),huntColor(h),h.pred?coatLabel(h.name,h.pred):'—',
-  h.pred?(h.pred===h.actual?'吻合':'有出入'):h.conflict?'关联冲突':'未配对',h.score,tag(h.rank),h.spec!=null?tag(4-B[h.spec][9]):'—',h.sex?sex(h.sex):'—',huntPlace(h),h.time])
+  btn(ids.length?uiMessage('可补 {0} 项',ids.length):tr('查看详情'),'huntDialog('+i+')',!!ids.length),cn(h.name),huntColor(h),h.pred?coatLabel(h.name,h.pred):'—',
+  tr(h.pred?(h.pred===h.actual?'吻合':'有出入'):h.conflict?'关联冲突':'未配对'),h.score,tag(h.rank),h.spec!=null?tag(4-B[h.spec][9]):'—',h.sex?sex(h.sex):'—',huntPlace(h),h.time])
  r.innerHTML=cards([['猎获日志',list.length],['可补清单项',new Set(list.flatMap(y=>y.ids)).size],['种群配对',list.filter(y=>y.h.seed!=null).length],['评分钻石',list.filter(y=>y.h.rank===4).length],['有结算牌',list.filter(y=>y.h.spec!=null).length]])+
- '<section class="box"><h2>猎获记录</h2><p>按猎获时间倒序。只统计本地留存的去重日志，不代表生涯总数。地图或性别未知时，指定该条件会排除这些记录。结算牌仅来自可靠匹配的标本。</p>'+
- (rows.length?table('收藏 物种 日志毛色 预测毛色 核对 评分 评分牌 结算牌 性别 地图 时间',rows):'<p>没有匹配的猎获。</p>')+
+ '<section class="box"><h2>'+tr("猎获记录")+'</h2><p>'+tr("按猎获时间倒序。只统计本地留存的去重日志，不代表生涯总数。地图或性别未知时，指定该条件会排除这些记录。结算牌仅来自可靠匹配的标本。")+'</p>'+
+ (rows.length?table('收藏 物种 日志毛色 预测毛色 核对 评分 评分牌 结算牌 性别 地图 时间',rows):'<p>'+tr("没有匹配的猎获。")+'</p>')+
  (pages>1?'<div class="row">'+btn('上一页','show(Math.max(0,page-1))')+(page+1)+' / '+pages+btn('下一页','show(Math.min('+ (pages-1)+',page+1))')+'</div>':'')+'</section>'
 }
 const bandOf=(n,l)=>{
@@ -157,21 +157,21 @@ function renderManager(c,r,match){
   if(p.alert)return [p.end,p.alert,...Array(7).fill('—')]
   const events=p.events.filter(match),plus=overview(events.filter(x=>x[10]>0))
   const loggedCount=records.filter(h=>inPeriod(p,h)).length
-  return [p.end,plus.total,events.length-plus.total,loggedCount?btn(String(loggedCount)+' 条 ›','intervalLogs('+all.indexOf(p)+')'):0,plus.diamond,plus.max,plus.rare,plus.go,p.excluded||0]
+  return [p.end,plus.total,events.length-plus.total,loggedCount?btn(String(loggedCount)+(isEnglish?' ›':' 条 ›'),'intervalLogs('+all.indexOf(p)+')'):0,plus.diamond,plus.max,plus.rare,plus.go,p.excluded||0]
  })
  const timeline=timelineSections(match,intervals,stats,overview)
  c.innerHTML=timeline.controls
  const count=v=>good.length?v:'—'
  const ranges=S.value==='*'?null:research.caps[S.value]
- const desc=ranges?'低等级 1–'+Math.floor(ranges/3)+' 级，高等级 '+(Math.ceil(2*ranges/3)+1)+'–'+ranges+' 级。':'各物种按普通等级上限分三段，两端各取向下取整的三分之一，其余归中段。'
+ const desc=ranges?uiMessage('低等级 1–{0} 级，高等级 {1}–{2} 级。',Math.floor(ranges/3),Math.ceil(2*ranges/3)+1,ranges):tr('各物种按普通等级上限分三段，两端各取向下取整的三分之一，其余归中段。')
  r.innerHTML=cards([['当前种群',present.total],['其中雄性',male.total],['当前钻石',present.diamond],['当前最高普通等级',present.max],['当前稀有候选',present.rare],['当前 Great One',present.go]])+
  timeline.graph+timeline.distribution+
- '<details class="box historyFold"><summary>当前等级结构 · '+species.length+' 个物种</summary><small>'+desc+' 等级按体重估算。占比分母为该行总数，Great One 和未知等级单列。点击物种查看单一物种。</small>'+
- table('范围 总数 低等级 中等级 高等级 最高普通等级 钻石 稀有候选 Great-One 待核实',(details.length===1?details:[['当前筛选',...bands(present)],...details]))+'</details>'+
- '<section class="box"><h2>区间累计 · '+good.length+' 段可用</h2>'+
+ '<details class="box historyFold"><summary>'+tr("当前等级结构")+' · '+species.length+' '+tr("个物种")+'</summary><small>'+desc+' '+tr("等级按体重估算。占比分母为该行总数，Great One 和未知等级单列。点击物种查看单一物种。")+'</small>'+
+ table('范围 总数 低等级 中等级 高等级 最高普通等级 钻石 稀有候选 Great-One 待核实',(details.length===1?details:[[tr('当前筛选'),...bands(present)],...details]))+'</details>'+
+ '<section class="box"><h2>'+tr("区间累计")+' · '+good.length+' '+tr("段可用")+'</h2>'+
  cards([['已知猎获',count(logged.length)],['猎获达钻石线',count(logged.filter(h=>h.rank===4).length)],['新增个体',count(added.total)],['消失个体',count(changes.length-added.total)],['新增钻石',count(added.diamond)],['新增最高等级',count(added.max)],['新增稀有候选',count(added.rare)],['新增 Great One',count(added.go)]])+
- '<p>按可比区间累计事件。已知猎获只含能确认地图和所选条件的日志，消失不等于猎获。新增钻石不代表实际猎获钻石。</p>'+
- (intervalRows.length?table('区间结束 新增 消失 已知猎获 新增钻石 新增最高等级 新增稀有 新增GO 全图排除',intervalRows):'暂无可比区间，请在存档更新后再刷新。')+'</section>'+
+ '<p>'+tr('按可比区间累计事件。已知猎获只含能确认地图和所选条件的日志，消失不等于猎获。新增钻石不代表实际猎获钻石。')+'</p>'+
+ (intervalRows.length?table('区间结束 新增 消失 已知猎获 新增钻石 新增最高等级 新增稀有 新增GO 全图排除',intervalRows):tr('暂无可比区间，请在存档更新后再刷新。'))+'</section>'+
  timeline.historyTable
  const chart=r.querySelector('.timeGraph');if(chart)chart.scrollLeft=chart.scrollWidth
 }

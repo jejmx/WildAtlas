@@ -7,7 +7,7 @@ using System.IO;
 sealed class Splash : Control {
  readonly Image art;
  int step;
- readonly string[] phases={"正在准备图鉴","正在初始化显示组件","正在读取本地存档","正在生成种群与收藏概览"};
+ readonly string[] phases={Atlas.L("正在准备图鉴","Preparing Wild Atlas"),Atlas.L("正在初始化显示组件","Starting the interface"),Atlas.L("正在读取本地存档","Reading local saves"),Atlas.L("正在生成种群与收藏概览","Preparing the population and collection overview")};
  public Splash(){
   Dock=DockStyle.Fill;DoubleBuffered=true;ResizeRedraw=true;
   art=Image.FromFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"ridge.jpg"));
@@ -30,9 +30,9 @@ sealed class Splash : Control {
   using(var title=new Font("Microsoft YaHei UI",53*scale,FontStyle.Bold,GraphicsUnit.Pixel))
   using(var small=new Font("Microsoft YaHei UI",15*scale,FontStyle.Regular,GraphicsUnit.Pixel))
   using(var label=new Font("Segoe UI",14*scale,FontStyle.Bold,GraphicsUnit.Pixel)){
-   g.DrawString("W I L D    A T L A S     /     0.90 Beta",label,gold,x,y);
-   g.DrawString("荒野图鉴",title,Brushes.White,x-5*scale,y+26*scale);
-   g.DrawString("猎获记录    ·    种群观察    ·    个人收藏",small,soft,x,y+117*scale);
+   g.DrawString("W I L D    A T L A S     /     0.91 Beta",label,gold,x,y);
+   g.DrawString(Atlas.L("荒野图鉴","Wild Atlas"),title,Brushes.White,x-5*scale,y+26*scale);
+   g.DrawString(Atlas.L("猎获记录    ·    种群观察    ·    个人收藏","Harvests    ·    Populations    ·    Collections"),small,soft,x,y+117*scale);
    g.DrawString(phases[step],small,soft,x,h-99*scale);
    g.DrawString("0"+(step+1)+"   /   04",label,gold,w-x-75*scale,h-99*scale);
    for(int i=0;i<4;i++)g.FillRectangle(i<=step?gold:Brushes.DarkSlateGray,x+i*(w-2*x)/4,h-56*scale,(w-2*x)/4-6*scale,3*scale);

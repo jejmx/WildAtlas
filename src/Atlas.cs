@@ -9,6 +9,34 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
 partial class Atlas : Form {
+ static readonly string LanguagePath=Path.Combine(
+  Environment.GetEnvironmentVariable("ATLAS_TEST")=="1"?Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-profile"):
+  Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WildAtlas"),"language.txt");
+ static readonly string SystemLanguage=System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="zh"?"zh-CN":"en-US";
+ static string Language=ReadLanguage();
+ static string ReadLanguage(){
+  try{
+   string value=File.ReadAllText(LanguagePath).Trim();
+   return value=="zh-CN"||value=="en-US"?value:"auto";
+  }catch(IOException){return "auto";}catch(UnauthorizedAccessException){return "auto";}
+ }
+ internal static string L(string zh,string en){
+  bool chinese=(Language=="auto"?SystemLanguage:Language)=="zh-CN";
+  return chinese?zh:en;
+ }
+ void ChangeLanguage(string choice){
+  if(choice!="zh-CN"&&choice!="en-US"&&choice!="auto")return;
+  if(Language==choice)return;
+  Language=choice;
+  try{File.WriteAllText(LanguagePath,choice);}catch(IOException){}catch(UnauthorizedAccessException){}
+  Text=L("荒野图鉴   ·   Wild Atlas","Wild Atlas")+"   0.91 Beta";
+  if(tray==null)return;
+  tray.Text=L("荒野图鉴 · 只读存档","Wild Atlas · Read-only");
+  var items=tray.ContextMenuStrip.Items;
+  items[0].Text=L("显示图鉴","Show Wild Atlas");
+  items[1].Text=L("刷新存档","Refresh save");
+  items[2].Text=L("退出","Exit");
+ }
  const string Home="https://wildatlas.invalid/index.html";
  readonly string dir=AppDomain.CurrentDomain.BaseDirectory;
  string store=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WildAtlas");
@@ -23,12 +51,12 @@ partial class Atlas : Form {
   Application.EnableVisualStyles();
   bool fresh;
   using(var gate=new System.Threading.Mutex(true,"Local\\WildAtlasDesktop07",out fresh)){
-   if(!fresh){MessageBox.Show("图鉴已在运行，请切换到原窗口。","荒野图鉴");return;}
+   if(!fresh){MessageBox.Show(Atlas.L("图鉴已在运行，请切换到原窗口。","Wild Atlas is already running. Switch to the open window."),Atlas.L("荒野图鉴","Wild Atlas"));return;}
    Application.Run(new Atlas(args));
   }
  }
  Atlas(string[] args){
-  Text="荒野图鉴   ·   Wild Atlas   0.90 Beta";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+  Text=L("荒野图鉴   ·   Wild Atlas","Wild Atlas")+"   0.91 Beta";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
   AutoScaleMode=AutoScaleMode.Dpi;AutoScaleDimensions=new SizeF(96,96);
   StartPosition=FormStartPosition.CenterScreen;Size=new Size(1440,940);MinimumSize=new Size(760,520);
   BackColor=Color.FromArgb(13,43,44);view.DefaultBackgroundColor=BackColor;
@@ -51,6 +79,8 @@ partial class Atlas : Form {
     await view.EnsureCoreWebView2Async(env);
     view.ZoomFactor=1.0;
     var w=view.CoreWebView2;
+    // WebView2's preferred browser language may differ from Windows.
+    await w.AddScriptToExecuteOnDocumentCreatedAsync("window.atlasSystemLanguage='"+SystemLanguage+"';");
     EventHandler memory=(sender,ev)=>{
      try{w.MemoryUsageTargetLevel=(!Visible||WindowState==FormWindowState.Minimized)?CoreWebView2MemoryUsageTargetLevel.Low:CoreWebView2MemoryUsageTargetLevel.Normal;}
      catch(NotImplementedException){}catch(System.Runtime.InteropServices.COMException){}catch(InvalidOperationException){}
@@ -63,8 +93,9 @@ partial class Atlas : Form {
     w.WebMessageReceived+=async(a,b)=>{
      if(b.Source!=Home)return;
      string m=b.TryGetWebMessageAsString();
+     if(m.StartsWith("language|")){ChangeLanguage(m.Substring(9));return;}
      if(m=="trayOn"||m=="trayOff"){toTray=m=="trayOn";return;}
-     if(m.StartsWith("notice|")&&tray!=null){tray.ShowBalloonTip(5000,"荒野图鉴 · 新增目标",m.Substring(7),ToolTipIcon.Info);return;}
+     if(m.StartsWith("notice|")&&tray!=null){tray.ShowBalloonTip(5000,Atlas.L("荒野图鉴 · 新增目标","Wild Atlas · New targets"),m.Substring(7),ToolTipIcon.Info);return;}
      if(m=="merged"||m=="rollback"){await FinishRestore(m=="merged");return;}
      if(m=="ready"){
       ready=true;status.Hide();view.Focus();
@@ -100,15 +131,15 @@ partial class Atlas : Form {
   if(ids.Length==1||test&&ids.Length>0)return ids[0];
   if(test)throw new Exception("no profile");
   if(ids.Length>1){
-   using(var f=new Form{Text="选择游戏账号",Size=new Size(410,170),StartPosition=FormStartPosition.CenterParent}){
+   using(var f=new Form{Text=Atlas.L("选择游戏账号","Select game account"),Size=new Size(410,170),StartPosition=FormStartPosition.CenterParent}){
     var list=new ComboBox{Left=25,Top=20,Width=340,DropDownStyle=ComboBoxStyle.DropDownList};
     foreach(var p in ids)list.Items.Add(Path.GetFileName(p));list.SelectedIndex=0;
-    f.Controls.Add(list);f.Controls.Add(new Button{Left=245,Top=70,Width=120,Text="打开图鉴",DialogResult=DialogResult.OK});
+    f.Controls.Add(list);f.Controls.Add(new Button{Left=245,Top=70,Width=120,Text=Atlas.L("打开图鉴","Open"),DialogResult=DialogResult.OK});
     return f.ShowDialog(this)==DialogResult.OK?ids[list.SelectedIndex]:null;
    }
   }
-  using(var pick=new FolderBrowserDialog{Description="选择包含 trophy_lodges_adf 的游戏账号存档文件夹",ShowNewFolderButton=false}){
-   while(pick.ShowDialog(this)==DialogResult.OK){if(Valid(pick.SelectedPath))return pick.SelectedPath;MessageBox.Show("未找到标本文件，请选择数字账号目录。");}
+  using(var pick=new FolderBrowserDialog{Description=Atlas.L("选择包含 trophy_lodges_adf 的游戏账号存档文件夹","Select the account save folder containing trophy_lodges_adf"),ShowNewFolderButton=false}){
+   while(pick.ShowDialog(this)==DialogResult.OK){if(Valid(pick.SelectedPath))return pick.SelectedPath;MessageBox.Show(Atlas.L("未找到标本文件，请选择数字账号目录。","Trophy file missing. Select the numbered account folder."));}
   }
   return null;
  }
@@ -127,7 +158,7 @@ partial class Atlas : Form {
    psi.EnvironmentVariables["WILD_ATLAS_DESKTOP"]=store;
    using(var p=Process.Start(psi)){
     p.BeginOutputReadLine();var err=p.StandardError.ReadToEndAsync();
-    if(!await Task.Run(()=>p.WaitForExit(120000))){p.Kill();throw new Exception("读取超时");}
+    if(!await Task.Run(()=>p.WaitForExit(120000))){p.Kill();throw new Exception(Atlas.L("读取超时","Read timed out"));}
     var error=await err;
     if(p.ExitCode!=0){
      if(p.ExitCode==42&&!test&&rollbackDir==null){
@@ -145,7 +176,11 @@ partial class Atlas : Form {
    busy=false;
    if(test){Fail(ex.Message);return;}
    if(first){
-    if(MessageBox.Show("存档读取失败，请等待游戏完成保存后重试。\n"+ex.Message,"荒野图鉴",MessageBoxButtons.RetryCancel)==DialogResult.Retry)BeginInvoke(new Action(async()=>await RefreshData()));
+    var detail=ex.Message;
+    if(detail.Contains("游戏正在保存"))detail=L(detail,"The game is saving. Wait until it finishes.");
+    else if(detail.Contains("已有刷新任务"))detail=L(detail,"Another refresh is still running.");
+    else if(detail.Contains("资料库"))detail=L(detail,"The reference library is missing or invalid.");
+    if(MessageBox.Show(Atlas.L("存档读取失败，请等待游戏完成保存后重试。\n","Could not read the save. Wait for the game to finish saving and try again.\n")+detail,Atlas.L("荒野图鉴","Wild Atlas"),MessageBoxButtons.RetryCancel)==DialogResult.Retry)BeginInvoke(new Action(async()=>await RefreshData()));
     else Close();
    }else{
     Send("issue90|"+(ex.Message.Contains("游戏正在保存")?"saving":ex.Message.Contains("已有刷新任务")?"busy":ex.Message.Contains("资料库")?"library":"read"));
@@ -193,7 +228,7 @@ partial class Atlas : Form {
  }
  void Fail(string msg){
   if(test)File.AppendAllText(Path.Combine(dir,"test.log"),msg);
-  else MessageBox.Show("启动失败，请检查 Microsoft Edge WebView2 运行时。\n"+msg,"荒野图鉴");
+  else MessageBox.Show(Atlas.L("启动失败，请检查 Microsoft Edge WebView2 运行时。\n","Startup failed. Check the Microsoft Edge WebView2 Runtime.\n")+msg,Atlas.L("荒野图鉴","Wild Atlas"));
   busy=false;Close();
  }
 }

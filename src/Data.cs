@@ -36,10 +36,10 @@ partial class Atlas {
  }
  string PickRoot(bool account){
   if(account)return Choose(new string[0]);
-  using(var dlg=new FolderBrowserDialog{Description="选择游戏账号存档目录（只读）",ShowNewFolderButton=false}){
+  using(var dlg=new FolderBrowserDialog{Description=Atlas.L("选择游戏账号存档目录（只读）","Select the account save folder (read-only)"),ShowNewFolderButton=false}){
    if(dlg.ShowDialog(this)==DialogResult.OK){
     if(Valid(dlg.SelectedPath))return dlg.SelectedPath;
-    MessageBox.Show("找不到 trophy_lodges_adf，已保留当前目录。");
+    MessageBox.Show(Atlas.L("找不到 trophy_lodges_adf，已保留当前目录。","Missing trophy_lodges_adf. The current folder has been kept."));
    }
   }
   return null;
@@ -71,7 +71,7 @@ partial class Atlas {
    if(m=="daily"||m=="manualBackup"||m=="restore"){
     if(m=="daily"&&Directory.Exists(Backups())&&Directory.GetDirectories(Backups(),"daily-"+DateTime.Now.ToString("yyyyMMdd")+"-*").Any(p=>File.Exists(Path.Combine(p,"complete.txt"))))return;
     if(m=="restore"){
-     using(var pick=new FolderBrowserDialog{Description="选择包含 complete.txt 的同账号备份目录",ShowNewFolderButton=false,SelectedPath=Backups()}){
+     using(var pick=new FolderBrowserDialog{Description=Atlas.L("选择包含 complete.txt 的同账号备份目录","Select a backup folder for this account containing complete.txt"),ShowNewFolderButton=false,SelectedPath=Backups()}){
       if(pick.ShowDialog(this)!=DialogResult.OK)return;
       string src=pick.SelectedPath;
       var files=HistoryFiles().Concat(new[]{"collection.json"});
@@ -79,7 +79,7 @@ partial class Atlas {
       string summary;
       busy=true;
       try{summary=await InspectBackup(src);}finally{busy=false;}
-      if(MessageBox.Show(summary+"恢复将替换本账号的图鉴历史，并合并收藏。先自动保存当前完整备份。仅使用自己创建的备份。","确认恢复",MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
+      if(MessageBox.Show(summary+Atlas.L("恢复将替换本账号的图鉴历史，并合并收藏。先自动保存当前完整备份。仅使用自己创建的备份。","This replaces the account history and merges collections. A full backup will be created first. Use only your own backups."),Atlas.L("确认恢复","Confirm restore"),MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
       pendingRestore=src;
      }
     }

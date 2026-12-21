@@ -52,10 +52,10 @@ function renderTrack(c,r,match){
  const key=p=>p.m+'-'+p.i
  if(!periods.some(p=>key(p)===periodKey)&&periodKey!=='all')periodKey=''
  const chosen=periods.filter(p=>periodKey==='all'||(periodKey?key(p)===periodKey:p.latest))
- const kinds={add:'新增',gone:'消失',log:'关联猎获',diamond:'新增钻石',rare:'新增稀有毛色',top:'新增最高等级',go:'新增 Great One',watch:'我的关注（'+watched.length+'）'}
+ const kinds={add:'新增',gone:'消失',log:'关联猎获',diamond:'新增钻石',rare:'新增稀有毛色',top:'新增最高等级',go:'新增 Great One',watch:tr('我的关注')+' ('+watched.length+')'}
  c.innerHTML=btn('全部变化',"trackMode='';show()",!trackMode)+Object.entries(kinds).map(([k,label])=>btn(label,"trackMode='"+k+"';show()",trackMode===k)).join('')
  const choose='<select id="period" aria-label="对比区间" onchange="periodKey=this.value;show()">'+opt('','每张地图最新区间')+opt('all','全部可比区间')+periods.map(p=>opt(key(p),mapName(p.m)+' · '+p.start+' → '+p.end)).join('')+'</select>'
- const notes='<small>仅对比同构建的相邻个体快照。消失不一定是猎获，日志关联仅使用通过毛色配对核验的记录。最高等级按物种普通等级上限估算，Great One 单列。稀有毛色含极稀有，均为预测。</small>'
+ const notes='<small>'+tr("仅对比同构建的相邻个体快照。消失不一定是猎获，日志关联仅使用通过毛色配对核验的记录。最高等级按物种普通等级上限估算，Great One 单列。稀有毛色含极稀有，均为预测。")+'</small>'
  const events=[]
  for(const p of chosen)for(const x of p.events){
   if(!match(x))continue
@@ -70,11 +70,11 @@ function renderTrack(c,r,match){
  const list=watching?watched.filter(([,v])=>match(v.row)).map(([id,v])=>({x:v.row,id,status:watchState(v)})):events.filter(e=>!trackMode||e.flags[trackMode])
  const pages=Math.max(1,Math.ceil(list.length/25));page=Math.min(page,pages-1)
  const rows=list.slice(page*25,page*25+25).map(({x,id,status,p,log,flags})=>[
-  watchButton(x,id),status||(log?'日志关联':flags.add?'新增':'消失'),cn(x[1]),mapName(x[0]),sex(x[2]),levelName(x[9]),tag(x[3]),x[4],x[5]??'—',
-  furLabel(x,6),tierNames[target(x).tier],x[8],...(watching?[]:[log?coatLabel(x[1],log.actual):'—',log?.time||'—',p.start,p.end])])
- const empty=watching?'暂无匹配的关注。可在种群仪表盘或收藏机会里点击「☆ 关注」。':!periods.length?'尚无可比区间。需要同一地图、同一游戏构建的两份不同时间的个体快照。':!valid.length?'此区间已暂停统计。':'没有符合条件的变化。'
- r.innerHTML=head+'<section class="box trackBox"><div class="row"><h2>'+(watching?'我的关注':'个体变化')+' · '+list.length+'</h2>'+(watching?'':choose)+'</div>'+
- (watching?'<small>按账号和构建号保存。点击「★ 已关注」取消。未知版本或没有可靠快照时不推断个体消失。</small>':notes+'<p>已统计 '+valid.length+' 段变化，覆盖 '+new Set(valid.map(p=>p.m)).size+' 张地图。缺少个体明细的地图不计入。</p>'+notice)+
+  watchButton(x,id),tr(status||(log?'日志关联':flags.add?'新增':'消失')),cn(x[1]),mapName(x[0]),sex(x[2]),levelName(x[9]),tag(x[3]),x[4],x[5]??'—',
+  furLabel(x,6),tr(tierNames[target(x).tier]),x[8],...(watching?[]:[log?coatLabel(x[1],log.actual):'—',log?.time||'—',p.start,p.end])])
+ const empty=watching?tr('暂无匹配的关注。可在种群仪表盘或收藏机会里点击「☆ 关注」。'):!periods.length?tr('尚无可比区间。需要同一地图、同一游戏构建的两份不同时间的个体快照。'):!valid.length?tr('此区间已暂停统计。'):tr('没有符合条件的变化。')
+ r.innerHTML=head+'<section class="box trackBox"><div class="row"><h2>'+(watching?tr('我的关注'):tr('个体变化'))+' · '+list.length+'</h2>'+(watching?'':choose)+'</div>'+
+ (watching?'<small>'+tr("按账号和构建号保存。点击「★ 已关注」取消。未知版本或没有可靠快照时不推断个体消失。")+'</small>':notes+'<p>'+uiMessage('已统计 {0} 段变化，覆盖 {1} 张地图。缺少个体明细的地图不计入。',valid.length,new Set(valid.map(p=>p.m)).size)+'</p>'+notice)+
  (rows.length?table('关注 状态 物种 地图 性别 等级 评分牌 评分 体重/kg 预测毛色 稀有度 种子'+(watching?'':' 日志毛色 猎获时间 前次快照 本次快照'),rows):'<p>'+empty+'</p>')+
  (pages>1?'<div class="row">'+btn('上一页','show(Math.max(0,page-1))')+(page+1)+' / '+pages+btn('下一页','show(Math.min('+ (pages-1)+',page+1))')+'</div>':'')+'</section>'
  if(!watching)$('period').value=periodKey
@@ -87,6 +87,13 @@ function trackNotice(match){
  const events=safe.flatMap(p=>p.events.filter(match)),added=events.filter(x=>x[10]>0)
  const warn=maps.filter(t=>t.rollback||t.ambiguous||t.periods.at(-1)?.alert).length
  if(!safe.length&&!warn)return ''
- const summary=safe.length?'最新区间 · '+safe.length+' 张地图　新增 '+added.length+'　消失 '+(events.length-added.length)+'　新增钻石 '+added.filter(x=>x[3]===4).length+'　稀有毛色 '+added.filter(x=>target(x).rare).length+'　最高等级 '+added.filter(x=>x[11]&&x[9]===x[11]).length+'　Great One '+added.filter(x=>x[3]===5).length:''
- return '<section class="box row">'+summary+(warn?'<span class="loss">'+warn+' 张地图快照异常</span>':'')+'<small>按地图、物种和性别统计</small>'+btn('查看个体变化','tab=5;periodKey=trackMode=String();options();show();window.scrollTo(0,0)')+'</section>'
+ const summary=safe.length?[
+  tr('最新区间')+' · '+safe.length+' '+tr('张地图'),
+  tr('新增')+' '+added.length,tr('消失')+' '+(events.length-added.length),
+  tr('新增钻石')+' '+added.filter(x=>x[3]===4).length,
+  tr('稀有毛色')+' '+added.filter(x=>target(x).rare).length,
+  tr('最高等级')+' '+added.filter(x=>x[11]&&x[9]===x[11]).length,
+  'Great One '+added.filter(x=>x[3]===5).length
+ ].join('　'):''
+ return '<section class="box row">'+summary+(warn?'<span class="loss">'+warn+' 张地图快照异常</span>':'')+'<small>'+tr("按地图、物种和性别统计")+'</small>'+btn('查看个体变化','tab=5;periodKey=trackMode=String();options();show();window.scrollTo(0,0)')+'</section>'
 }

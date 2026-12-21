@@ -352,6 +352,14 @@ header #uiDensity:hover,header #uiArrows button:enabled:hover{background:#dfefe6
 body:not([data-tab="1"]):not([data-tab="7"]) header #uiHint{display:block}
 @media(max-height:765px){#nav button{padding-block:3px}#nav small{margin-block:4px 2px}#uiSearch{margin-bottom:4px}#uiRail{padding-block:5px}}
 @media(max-width:850px){body header #heading #uiHint{display:none}}
+select.language{width:auto;max-width:126px;font-size:13px}
+html:lang(en) body{font-family:"Segoe UI",sans-serif}
+html:lang(en) #nav button span{white-space:normal;line-height:1.2}
+html:lang(en) header{flex-wrap:wrap;gap:8px}
+html:lang(en) .row{flex-wrap:wrap}
+html:lang(en) .hl{min-width:0;overflow-wrap:anywhere}
+html:lang(en) .reserveLine{grid-template-columns:minmax(0,1fr) 65px 78px 48px}
+@media(max-width:1150px){html:lang(en) #uiHint,html:lang(en) #uiDensity{display:none}}
 </style>
 <dialog id="huntDays" aria-label="按日期管理猎获记录"></dialog>
 <header><strong>◈ 荒野图鉴</strong><nav id="nav"></nav><button id="refreshSave">↻ 刷新存档</button></header>
@@ -361,22 +369,28 @@ body:not([data-tab="1"]):not([data-tab="7"]) header #uiHint{display:block}
 <div id="report"></div>
 <footer>免费非商业 · 本机测试　点击顶部「刷新存档」更新数据。助手未连接时，请用 Refresh.cmd 启动图鉴。历史汇总保存在 data/history-账号摘要.json。<details><summary>数据口径与来源</summary>评分牌使用未按显示位数取整的评分，按物种分段。与公开阈值相符时按评分范围的 20%、60%、90% 计算，否则沿用社区阈值。低于白银的正分归青铜。Great One 独立读取标记。普通等级按 Waypoint 物种体重分界估算，达到分界计入上一级，临界个体可能与游戏不同。特殊毛色候选按对应性别的单项权重低于 0.3% 筛选，属于预测，不能代表官方稀有分类。毛色依据来自同构建、物种、性别和预测毛色的本地日志配对。展开依据查看同色合计权重。标本优先采用猎获日志及同类型码记录。无日志时参考地图、性别、相近体重与评分样本，并核对结算。地图名来自游戏简体中文文本。<br>来源　<a href="https://github.com/janstehno/cotw-companion">COTW Companion</a> · <a href="https://github.com/hakkitoudouble/waypoint">Waypoint</a> · <a href="https://github.com/Pure-Winter-hue/apc-pw">APC-PW</a></details></footer></main>
 <script>
-const [A,B,H,R,profile]=/*DATA*/, $=id=>document.getElementById(id),oldMaps=/*REF_mapAliases*/,tabs=['种群生态仪表盘','个人动物收藏图鉴','种群管理','毛色研究','收藏机会','个体追踪','猎获中心'],med=['无评分','青铜','白银','黄金','钻石','Great One'],colors=['#d9ded9','#c28a65','#99b2bb','#eaba47','#3096ba','#ab75d3'],fur={}
+/*I18N*/
+document.title=tr('荒野图鉴')+' · 0.91 Beta'
+document.querySelector('#filters .push').textContent=tr('重置筛选')
+for(const el of document.querySelectorAll('[aria-label]'))el.ariaLabel=tr(el.ariaLabel)
+if(isEnglish)document.querySelector('footer').textContent='Free for non-commercial use. Refresh save reads local changes while the app is open. Medals use unrounded scores and may differ from in-game awards. Levels and fur types are estimates.'
+
+const [A,B,H,R,profile]=/*DATA*/, $=id=>document.getElementById(id),oldMaps=/*REF_mapAliases*/,tabs=['种群生态仪表盘','个人动物收藏图鉴','种群管理','毛色研究','收藏机会','个体追踪','猎获中心'],zhMed=['无评分','青铜','白银','黄金','钻石','Great One'],med=zhMed.map(tr),colors=['#d9ded9','#c28a65','#99b2bb','#eaba47','#3096ba','#ab75d3'],fur={}
 const key='wild-atlas-coats-'+profile,uid=x=>[x[10],x[8],x[4],x[2]].join('_'),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 let notes={},mode='',color=''
 try{notes=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
 Object.assign(fur,{Acromelanistic:'肢端黑化',Blonde:'金色',Cinnamon:'肉桂色',Gold:'金黄',Spirit:'幽灵色','Red Brown':'红棕色','Dark Red':'暗红色','Dark':'深色','Dark Grey':'深灰色','Light Grey':'浅灰色','Dark Tan':'深黄褐色','Snow':'雪色','Caramel':'焦糖色','Eggwhite':'蛋白色'})
-const coat=x=>notes[uid(x)]||furLabel(x,11)||mapped(x)
+const coat=x=>noteLabel(x)||furLabel(x,11)||mapped(x)
 const coatSource=x=>notes[uid(x)]?'手动确认':x[12]||(mapped(x)?'映射参考':'')
 const status=x=>notes[uid(x)]?'手动确认':x[12]=='日志文本 ID 配对'?'日志配对':x[11]?'推算':mapped(x)?'映射参考':'待确认'
-function saveNotes(){try{localStorage.setItem(key,JSON.stringify(notes))}catch{alert('浏览器无法持久保存，请在关闭前导出。')}show()}
+function saveNotes(){try{localStorage.setItem(key,JSON.stringify(notes))}catch{alert(tr('浏览器无法持久保存，请在关闭前导出。'))}show()}
 function edit(i,remove=false){
  let x=B[i],id=uid(x),s=$('coat'+i).value.trim()
  if(remove)delete notes[id];else if(s)notes[id]=s;else return
  color=mode='';saveNotes()
 }
 function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({profile,notes})],{type:'application/json'}));a.download='Coats.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-async function restore(file){if(!file)return;try{let data=JSON.parse(await file.text());if(data.profile!==profile||!data.notes)throw Error();for(let x of B){let id=uid(x),v=data.notes[id];if(typeof v=='string'&&v.length<=50&&!notes[id])notes[id]=v}saveNotes()}catch{alert('请选择同一账号导出的毛色备份。')}}
+async function restore(file){if(!file)return;try{let data=JSON.parse(await file.text());if(data.profile!==profile||!data.notes)throw Error();for(let x of B){let id=uid(x),v=data.notes[id];if(typeof v=='string'&&v.length<=50&&!notes[id])notes[id]=v}saveNotes()}catch{alert(tr('请选择同一账号导出的毛色备份。'))}}
 /*ATLAS*/
 /*LEVELS*/
 /*COAT_RESEARCH*/
@@ -384,13 +398,13 @@ async function restore(file){if(!file)return;try{let data=JSON.parse(await file.
 /*TRACK*/
 /*HUNTS*/
 let tab=0,g=0,ms=new Set(),rare=false,q='',page=0,order=0,kind=0,metric=2
-const cn=n=>n.startsWith('#')?'物种待核实':names[speciesKey(n)]||R[n]?.[0]||n,fmt=n=>n.toLocaleString('en-US'),opt=(v,t)=>'<option value="'+v+'">'+t+'</option>',btn=(t,f,on)=>'<button aria-pressed="'+!!on+'" class="'+(on?'on':'')+'" onclick="'+f+'">'+t+'</button>',tag=i=>'<span class="m'+i+'">'+(med[i]||'待核实')+'</span>',sex=x=>x==1?'♂ 雄':'♀ 雌',cards=list=>'<div class="grid">'+list.map(([k,v])=>'<article>'+k+'<b>'+fmt(v)+'</b></article>').join('')+'</div>',table=(h,body)=>'<div class="scroll"><table><thead><tr>'+h.split(' ').map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+body.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+const cn=n=>n.startsWith('#')?tr('物种待核实'):names[speciesKey(n)]||R[n]?.[0]||n,fmt=n=>n.toLocaleString('en-US'),opt=(v,t)=>'<option value="'+v+'">'+tr(t)+'</option>',btn=(t,f,on)=>'<button aria-pressed="'+!!on+'" class="'+(on?'on':'')+'" onclick="'+f+'">'+tr(t)+'</button>',tag=i=>'<span class="m'+i+'">'+(med[i]||tr('待核实'))+'</span>',sex=x=>x==1?tr('♂ 雄'):tr('♀ 雌'),cards=list=>'<div class="grid">'+list.map(([k,v])=>'<article>'+tr(k)+'<b>'+fmt(v)+'</b></article>').join('')+'</div>',table=(h,body)=>'<div class="scroll"><table><thead><tr>'+h.split(' ').map(k=>'<th>'+tr(k)+'</th>').join('')+'</tr></thead><tbody>'+body.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
 const M=$('map'),S=$('species')
 function options(){
  let old=M.value,sp=S.value,source=tab===6?[...A,...hunts.map(huntPosition)]:tab===5?[...A,...Object.values(state.watch).filter(validWatch).map(v=>v.row),...Object.values(tracking).flatMap(t=>t.periods.flatMap(p=>p.events))]:tab==1?B:tab===3?[...A,...(labSource==='shared'?sharedRows():research.samples).map(x=>[x.map??0,x.name])]:A
- M.innerHTML=((tab==2)?'':opt('*','全部地图'))+[...new Set(source.map(x=>x[0]))].sort((a,b)=>a-b).map(i=>opt(i,i===-1?'地图待核':maps[i]||'地图 '+i)).join('')
+ M.innerHTML=((tab==2)?'':opt('*','全部地图'))+[...new Set(source.map(x=>x[0]))].sort((a,b)=>a-b).map(i=>opt(i,i===-1?tr('地图待核'):maps[i]||'地图 '+i)).join('')
  M.value=[...M.options].some(o=>o.value===old)?old:tab==1?'*':([...M.options].some(o=>o.value=='6')?'6':M.options[0]?.value)
- S.innerHTML=opt('*','全部物种')+[...new Set(source.filter(x=>M.value=='*'||x[0]==M.value).map(x=>x[1]))].sort((a,b)=>cn(a).localeCompare(cn(b),'zh')).map(n=>opt(n,cn(n))).join('')
+ S.innerHTML=opt('*',tr('全部物种'))+[...new Set(source.filter(x=>M.value=='*'||x[0]==M.value).map(x=>x[1]))].sort((a,b)=>cn(a).localeCompare(cn(b),'zh')).map(n=>opt(n,cn(n))).join('')
  S.value=[...S.options].some(o=>o.value===sp)?sp:'*'
 }
 M.onchange=()=>{huntPeriod=null;periodKey=levelTime='';options();show()};S.onchange=()=>show()
@@ -398,8 +412,8 @@ function resetAll(){ecoMode=ecoPair=0;ecoMetric="avg";tripProof=tripFocus="";tri
 function toggle(i){ms.has(i)?ms.delete(i):ms.add(i);show()}
 function render89(p=0){
  trackRows=[];page=p;desktopNav()
- $('title').textContent=tabs[tab];$('date').textContent='WILD ATLAS　 /　'+(H.filter(x=>M.value=='*'||x[0]==M.value).at(-1)?.[1]||'')+'　存档时间'
- $('sex').innerHTML=['全部性别','♂ 雄性','♀ 雌性'].map((x,i)=>btn(x,'g='+i+';show()',i==g)).join('')
+ $('title').textContent=tabs[tab];$('date').textContent='WILD ATLAS　 /　'+(H.filter(x=>M.value=='*'||x[0]==M.value).at(-1)?.[1]||'')+ '　'+tr('存档时间')
+ $('sex').innerHTML=[tr('全部性别'),'♂ 雄性','♀ 雌性'].map((x,i)=>btn(x,'g='+i+';show()',i==g)).join('')
  let c=$('chips'),r=$('report'),match=x=>(M.value=='*'||x[0]==M.value)&&(S.value=='*'||x[1]==S.value)&&(!g||x[2]==g)
  $('filters').style.display=tab==1&&album?'none':'flex'
  $('albumNav')?.remove()
@@ -416,16 +430,17 @@ function render89(p=0){
  if(album){renderAlbum(c,r);return}
  
  c.innerHTML=['全部记录','已收藏标本','暂存猎获'].map((x,i)=>btn(x,'kind='+i+';show()',kind==i)).join('')
- c.innerHTML+='<select aria-label="毛色状态" id="mode" onchange="mode=this.value;show()">'+opt('','全部状态')+['日志配对','推算','映射参考','手动确认','待确认'].map(n=>opt(n,n)).join('')+'</select><select id="color" aria-label="毛色" onchange="color=this.value;show()">'+opt('','全部毛色')+[...new Set(B.map(coat).filter(Boolean))].map(n=>opt(esc(n),esc(n))).join('')+'</select>'+btn('备份含照片','archive()')+'<label class="file">合并备份<input hidden type=file accept=".json" onchange="recover(this.files[0])"></label>'+btn('导出毛色','backup()')+'<label>导入毛色<input hidden type="file" accept=".json" onchange="restore(this.files[0])"></label>'
+ c.innerHTML+='<select aria-label="'+tr('毛色状态')+'" id="mode" onchange="mode=this.value;show()">'+opt('','全部状态')+['日志配对','推算','映射参考','手动确认','待确认'].map(n=>opt(n,n)).join('')+'</select><select id="color" aria-label="'+tr("毛色")+'" onchange="color=this.value;show()">'+opt('','全部毛色')+specimenFurOptions()+'</select>'+btn('备份含照片','archive()')+'<label class="file">'+tr("合并备份")+'<input hidden type=file accept=".json" onchange="recover(this.files[0])"></label>'+btn('导出毛色','backup()')+'<label>'+tr('导入毛色')+'<input hidden type="file" accept=".json" onchange="restore(this.files[0])"></label>'
  $('mode').value=mode;$('color').value=color
- let l=B.filter(x=>match(x)&&(!mode||status(x)==mode)&&(!color||coat(x)==color)&&(!kind||x[7]==2-kind)).sort((a,b)=>b[8].localeCompare(a[8]))
- r.innerHTML=mapping()+cards([['标本',l.filter(x=>x[7]).length],['暂存',l.filter(x=>!x[7]).length],['物种类型',new Set(l.map(x=>x[10])).size],['结算钻石',l.filter(x=>!x[9]).length],['有毛色记录',l.filter(coat).length],['待核实物种',l.filter(x=>x[14]=='待核实').length]])+'<p>评分牌按物种评分线计算，结算牌保留游戏记录。种群推定仅供参考，点击标本查看物种依据。</p><div class="cards">'+l.map(specimenCard).join('')+'</div>';linkCards();Promise.all(l.map(x=>paintShot(B.indexOf(x)))).catch(()=>console.warn('图片库不可用'));return}
- c.innerHTML=levelOptions('levelFilter',levelFilter,'levelFilter=this.value;show()')+btn('全部奖牌','ms.clear();show()',!ms.size)+[5,4,3,2,1,0].map(i=>btn(med[i],'toggle('+i+')',ms.has(i))).join('')+btn('✧ 特殊毛色候选','rare=!rare;show()',rare)+proofOptions()+targetControls()+'<input id="find" placeholder="毛色或种子" aria-label="毛色或种子" onchange="q=this.value.trim();show()">'
+ let l=B.filter(x=>match(x)&&(!mode||status(x)==mode)&&(!color||specimenFurKey(x)===color)&&(!kind||x[7]==2-kind)).sort((a,b)=>b[8].localeCompare(a[8]))
+ r.innerHTML=mapping()+cards([['标本',l.filter(x=>x[7]).length],['暂存',l.filter(x=>!x[7]).length],['物种类型',new Set(l.map(x=>x[10])).size],['结算钻石',l.filter(x=>!x[9]).length],['有毛色记录',l.filter(coat).length],['待核实物种',l.filter(x=>x[14]=='待核实').length]])+'<p>'+tr('评分牌按物种评分线计算，结算牌保留游戏记录。种群推定仅供参考，点击标本查看物种依据。')+'</p><div class="cards">'+l.map(specimenCard).join('')+'</div>';linkCards();Promise.all(l.map(x=>paintShot(B.indexOf(x)))).catch(()=>console.warn('图片库不可用'));return}
+ c.innerHTML=levelOptions('levelFilter',levelFilter,'levelFilter=this.value;show()')+btn('全部奖牌','ms.clear();show()',!ms.size)+[5,4,3,2,1,0].map(i=>btn(med[i],'toggle('+i+')',ms.has(i))).join('')+btn('✧ 特殊毛色候选','rare=!rare;show()',rare)+proofOptions()+targetControls()+'<input id="find" placeholder="'+tr('毛色或种子')+'" aria-label="'+tr('毛色或种子')+'" onchange="q=this.value.trim();show()">'
  $('find').value=q;$('proof').value=proofFilter
- let base=A.filter(x=>match(x)&&(!need||targetMatch(x))&&(!tierPick||(tierPick==="high"?target(x).rare:target(x).tier===tierPick))&&(!ms.size||ms.has(x[3]))&&(!rare||x[7])&&(!proofFilter||coatProof(x)===proofFilter)&&(!q||(x[6]+(Z[F[x[6]]]||'')+(oldZ[F[x[6]]]||'')+(fur[x[6]]||'')+x[8]).toLowerCase().includes(q.toLowerCase()))),l=base.filter(x=>levelFilter===''||x[9]===+levelFilter),N=l.length,counts=med.map((_,i)=>l.filter(x=>x[3]==i).length)
+ const furQuery=searchText(q)
+ let base=A.filter(x=>match(x)&&(!need||targetMatch(x))&&(!tierPick||(tierPick==="high"?target(x).rare:target(x).tier===tierPick))&&(!ms.size||ms.has(x[3]))&&(!rare||x[7])&&(!proofFilter||coatProof(x)===proofFilter)&&(!furQuery||String(x[8]).includes(furQuery)||furSearchText(x[6]).includes(furQuery))),l=base.filter(x=>levelFilter===''||x[9]===+levelFilter),N=l.length,counts=med.map((_,i)=>l.filter(x=>x[3]==i).length)
  l.sort((a,b)=>order==3?b[9]-a[9]||b[4]-a[4]:order==1?b[4]-a[4]:order==2?b[5]-a[5]:b[3]-a[3]||b[7]-a[7]||b[4]-a[4])
  let pages=Math.max(1,Math.ceil(N/25));page=Math.min(page,pages-1)
- r.innerHTML=cards([['筛选结果',N],['雄性',l.filter(x=>x[2]==1).length],['雌性',l.filter(x=>x[2]==2).length],['钻石',counts[4]],['黄金',counts[3]],['特殊毛色候选',l.filter(x=>x[7]).length]])+trackNotice(match)+distributionCard(base)+'<div class="box"><div class="row"><h2>奖牌分布</h2><small class="push">按原始评分 · 可多选奖牌</small></div><div class="bars">'+counts.map((v,i)=>'<i style="background:'+colors[i]+';flex:'+v+'"></i>').join('')+'</div><div class="row">'+counts.map((v,i)=>tag(i)+' '+fmt(v)).join(' ')+'</div></div><div class="box"><div class="row"><h2>个体明细　'+fmt(N)+'</h2><select class="push" id="sort" onchange="order=+this.value;show()">'+['奖牌优先','评分从高到低','体重从高到低','等级从高到低'].map((s,i)=>opt(i,s)).join('')+'</select></div><p><small>✧ 单项权重低于 0.3% · 毛色由种子推算。可展开评分和毛色依据。图鉴不符表示该性别未收录此毛色。</small> '+btn('查看毛色研究','goLab()')+'</p>'+(N?table('关注 物种 地图 性别 难度等级 评分牌 原始评分 体重/kg 预测毛色 稀有度 依据 种子 收藏目标',l.slice(page*25,page*25+25).map(x=>[watchButton(x),cn(x[1]),mapName(x[0]),sex(x[2]),levelName(x[9]),tag(x[3]),'<details><summary>'+x[4].toFixed(4)+'</summary>'+x[4]+'<br>银 / 金 / 钻<br>'+(R[x[1]]?.[1].map(y=>+y.toFixed(5)).join(' / ')||'待核实')+'</details>',x[5],(x[7]?'<span class="rare">✧ ':'')+(furLabel(x,6))+(x[7]?'</span>':''),tierNames[target(x).tier],proofDetail(x),x[8],links(x)])):'<p>没有匹配的个体，请调整上方筛选。</p>')+'<div class="row">'+btn('上一页','show(Math.max(0,page-1))')+(page+1)+' / '+pages+btn('下一页','show(Math.min('+ (pages-1)+',page+1))')+'</div></div>'
+ r.innerHTML=cards([['筛选结果',N],['雄性',l.filter(x=>x[2]==1).length],['雌性',l.filter(x=>x[2]==2).length],['钻石',counts[4]],['黄金',counts[3]],['特殊毛色候选',l.filter(x=>x[7]).length]])+trackNotice(match)+distributionCard(base)+'<div class="box"><div class="row"><h2>'+tr("奖牌分布")+'</h2><small class="push">'+tr('按原始评分 · 可多选奖牌')+'</small></div><div class="bars">'+counts.map((v,i)=>'<i style="background:'+colors[i]+';flex:'+v+'"></i>').join('')+'</div><div class="row">'+counts.map((v,i)=>tag(i)+' '+fmt(v)).join(' ')+'</div></div><div class="box"><div class="row"><h2>'+tr("个体明细")+'　'+fmt(N)+'</h2><select class="push" id="sort" onchange="order=+this.value;show()">'+['奖牌优先','评分从高到低','体重从高到低','等级从高到低'].map((s,i)=>opt(i,s)).join('')+'</select></div><p><small>✧ '+tr("单项权重低于 0.3% · 毛色由种子推算。可展开评分和毛色依据。图鉴不符表示该性别未收录此毛色。")+'</small> '+btn('查看毛色研究','goLab()')+'</p>'+(N?table('关注 物种 地图 性别 难度等级 评分牌 原始评分 体重/kg 预测毛色 稀有度 依据 种子 收藏目标',l.slice(page*25,page*25+25).map(x=>[watchButton(x),cn(x[1]),mapName(x[0]),sex(x[2]),levelName(x[9]),tag(x[3]),'<details><summary>'+x[4].toFixed(4)+'</summary>'+x[4]+'<br>'+tr('银 / 金 / 钻')+'<br>'+(R[x[1]]?.[1].map(y=>+y.toFixed(5)).join(' / ')||'待核实')+'</details>',x[5],(x[7]?'<span class="rare">✧ ':'')+(furLabel(x,6))+(x[7]?'</span>':''),tr(tierNames[target(x).tier]),proofDetail(x),x[8],links(x)])):'<p>'+tr("没有匹配的个体，请调整上方筛选。")+'</p>')+'<div class="row">'+btn('上一页','show(Math.max(0,page-1))')+(page+1)+' / '+pages+btn('下一页','show(Math.min('+ (pages-1)+',page+1))')+'</div></div>'
  $('sort').value=order
 }
 /*BUTTON*/

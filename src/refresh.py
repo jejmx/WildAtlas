@@ -288,7 +288,9 @@ from data.local_refresh import config,launch
 multi=len(candidates)>1 or '--multi' in sys.argv
 button={} if desktop else config(out,profile,multi)
 page=out/('荒野图鉴.html' if not multi else '荒野图鉴-'+profile+'.html')
-html=(data/'view.html').read_text('utf8').replace('/*LEVELS*/',(data/'levels.js').read_text('utf8')).replace('/*ATLAS*/',(data/'atlas.js').read_text('utf8')).replace('/*CATALOG*/',json.dumps(catalog,ensure_ascii=False)).replace('/*DATA*/',json.dumps(payload,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c'))
+translations=json.loads((data/'en-US.json').read_text('utf8'))
+i18n=(data/'i18n.js').read_text('utf8').replace('/*EN_TEXT*/',json.dumps(translations,ensure_ascii=False).replace('<',r'\u003c'))
+html=(data/'view.html').read_text('utf8').replace('/*I18N*/',i18n).replace('/*LEVELS*/',(data/'levels.js').read_text('utf8')).replace('/*ATLAS*/',(data/'atlas.js').read_text('utf8')).replace('/*CATALOG*/',json.dumps(catalog,ensure_ascii=False)).replace('/*DATA*/',json.dumps(payload,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c'))
 html=html.replace('/*COAT_RESEARCH*/',(data/'coat.js').read_text('utf8')).replace('/*COAT_DATA*/',json.dumps(research,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c'))
 html=html.replace('/*TARGETS*/',(data/'targets.js').read_text('utf8'))
 html=html.replace('/*TRACK*/',(data/'track.js').read_text('utf8'))
