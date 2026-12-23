@@ -12,7 +12,7 @@ The app reads game saves, tracks population changes and maintains local collecti
 
 Windows x64 release archive `WildAtlas-v1.0.1-Windows-x64.zip` SHA-256
 
-`309ef0640fcb825b9a1ce360c56ae46587049e2012d89da046a9bd66c23e333e`
+`ab640c7d2d810708f82951d2fb58dc4ecff75ee559b82cb646fce0e2f989e8d5`
 
 Desktop executable `荒野图鉴.exe` SHA-256
 

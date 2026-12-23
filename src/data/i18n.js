@@ -56,7 +56,7 @@ function englishTerm(id){
 
 // Format 3 stores localized strings. Only convert a unique match within its
 // field and species. Preserve notes, custom values and ambiguous translations.
-function collectionValue(n,field,value,toEnglish=isEnglish,forStorage=false){
+function collectionValue(n,field,value,toEnglish=isEnglish){
  if(!value)return value
  let options
  if(field==='map'){
@@ -66,11 +66,10 @@ function collectionValue(n,field,value,toEnglish=isEnglish,forStorage=false){
  }else if(field==='medal'){
   options=zhMed.map(zh=>[zh,enText[zh]||zh])
  }else if(field==='coat'){
-  options=Object.keys(D[n]||{}).map(id=>[zhFurs[id],englishTerm(id),coatDisplay[id]])
+  options=Object.keys(D[n]||{}).map(id=>[zhFurs[id],englishTerm(id),legacyCoatLabels[id]])
  }else return value
  const matches=options.filter(pair=>pair[0]&&pair[1]&&pair.includes(value))
  if(matches.length!==1)return value
- if(field==='coat'&&!forStorage&&!toEnglish&&matches[0][2])return matches[0][2]
  return matches[0][toEnglish?1:0]
 }
 
@@ -79,7 +78,7 @@ function huntMatches(h,query){
  const n=speciesKey(h.name)
  const terms=[h.time,h.seed,h.name,cn(h.name),zhNames[n],oldNames[n],huntColor(h)]
  if(n)terms.push(englishTerm(n))
- if(h.actual)terms.push(coatDisplay[h.actual],zhFurs[h.actual],oldZ[h.actual],englishTerm(h.actual))
+ if(h.actual)terms.push(legacyCoatLabels[h.actual],zhFurs[h.actual],oldZ[h.actual],englishTerm(h.actual))
  const needle=searchText(query)
  return terms.some(term=>term!=null&&searchText(term).includes(needle))
 }
@@ -97,7 +96,7 @@ const furTerms=new Map()
 function furSearchText(raw){
  if(!furTerms.has(raw)){
   const id=F[raw]||raw
-  furTerms.set(raw,[raw,coatDisplay[id],zhFurs[id],oldZ[id],fur[raw],englishTerm(String(id))]
+  furTerms.set(raw,[raw,legacyCoatLabels[id],zhFurs[id],oldZ[id],fur[raw],englishTerm(String(id))]
    .filter(Boolean).map(searchText).join(' '))
  }
  return furTerms.get(raw)

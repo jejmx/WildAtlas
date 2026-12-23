@@ -456,7 +456,7 @@ function albumDetail(k,editing=false){
   const shown=collectionValue(n,key,f[key])??''
   // datetime-local can omit zero seconds even on an untouched form.
   if(value===shown||key==='date'&&shown===value+':00')continue
-  edits[key]=collectionValue(n,key,value,false,true)
+  edits[key]=collectionValue(n,key,value,false)
  }
  const item={...f,...edits}
  if(!ids.includes(k))item.added=new Date().toISOString()

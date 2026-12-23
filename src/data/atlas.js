@@ -1,10 +1,9 @@
 const {populationVariants,rarities,reserves:zhMaps,distribution,names:zhNames,D,Z:zhFurs,F,aliases,unverified,oldZ,oldNames}=/*CATALOG*/
 const englishLabels=labels=>Object.fromEntries(Object.keys(labels).map(k=>[k,englishTerm(k)]))
 const names=isEnglish?englishLabels(zhNames):zhNames
-// The game uses a comma in these single coat names. Preserve the original
-// strings for earlier corrections, exports and bilingual search.
-const coatDisplay={PIEBALD_BLONDE:'亚麻色花斑',PIEBALD_GREY:'灰色花斑'}
-const Z=isEnglish?englishLabels(zhFurs):{...zhFurs,...coatDisplay}
+// Accept the first 1.0.1 build’s short labels when reading old notes and searches.
+const legacyCoatLabels={PIEBALD_BLONDE:'亚麻色花斑',PIEBALD_GREY:'灰色花斑'}
+const Z=isEnglish?englishLabels(zhFurs):zhFurs
 const maps=isEnglish?{...zhMaps,...reserveEnglish}:zhMaps
 const speciesKey=n=>aliases[n]?.[0], english=k=>k.toLowerCase().replaceAll('_',' '), cache='atlas-v3-'+profile
 Object.assign(fur,Z)
@@ -21,15 +20,13 @@ function savedFurLabel(n,k){
  return duplicate?zhFurs[k]+' ('+english(k)+')':zhFurs[k]
 }
 function localized(n,k){
- if(isEnglish)return englishTerm(k)
- const label=savedFurLabel(n,k)
- return label===zhFurs[k]&&coatDisplay[k]?coatDisplay[k]:label
+ return isEnglish?englishTerm(k):savedFurLabel(n,k)
 }
 function noteFurId(x){
  const note=notes[uid(x)]
  if(!note)return ''
  const ids=Object.keys(D[speciesKey(x[1])]||{}).filter(k=>
-  savedFurLabel(x[1],k)===note||coatDisplay[k]===note||englishTerm(k)===note)
+  savedFurLabel(x[1],k)===note||legacyCoatLabels[k]===note||englishTerm(k)===note)
  return ids.length===1?ids[0]:''
 }
 function noteLabel(x){
