@@ -1,8 +1,8 @@
 # Wild Atlas · 荒野图鉴
 
-Windows x64 · v0.91 Beta · 简体中文 / English · [English guide](README.en.md)
+Windows x64 · v1.0.0 · 简体中文 / English · [English guide](README.en.md)
 
-**[下载 Windows x64 完整包](https://github.com/jejmx/WildAtlas/releases/download/v0.91-beta/WildAtlas-v0.91-Windows-x64.zip)** · [SHA-256 校验文件](https://github.com/jejmx/WildAtlas/releases/download/v0.91-beta/WildAtlas-v0.91-Windows-x64.sha256) · [版本说明](https://github.com/jejmx/WildAtlas/releases/tag/v0.91-beta) · [从 0.90 升级](#upgrade)
+**[下载 Windows x64 完整包](https://github.com/jejmx/WildAtlas/releases/download/v1.0.0/WildAtlas-v1.0.0-Windows-x64.zip)** · [版本说明](https://github.com/jejmx/WildAtlas/releases/tag/v1.0.0) · [从 0.90 或 0.91 升级](#upgrade)
 
 荒野图鉴是《猎人：荒野的召唤》的离线桌面工具。它只读解析游戏存档，让你按保护区、物种和性别查看种群，比较不同时间的等级分布，并用照片记录战利品和毛色收藏。
 
@@ -15,11 +15,17 @@ Windows x64 · v0.91 Beta · 简体中文 / English · [English guide](README.en
 [安装](#install) · [首次刷新](#save) · [种群与时间轴](#population) · [管理提醒](#alerts) · [收藏与猎获](#collection) · [毛色研究](#research) · [备份与迁移](#backup) · [常见问题](#faq)
 
 <a id="upgrade"></a>
-### 从 0.90 升级
+### 从 0.90 或 0.91 升级
 
 1. 在旧版 **设置与数据 → 备份与迁移 → 立即完整备份** 中创建备份，打开备份目录，把整个带时间的文件夹另存一份。从系统托盘退出旧版。
 2. 将新版完整解压到新目录。原来直接运行的用户双击新版 `荒野图鉴.exe`。通过开始菜单启动的用户运行新版 `安装或卸载.cmd`，输入 `1` 升级。
 3. 使用原来的 Windows 用户和游戏账号。新版沿用 `%LOCALAPPDATA%\WildAtlas`，通常无需导入。先核对收藏、照片及历史快照，再处理旧版程序文件。若记录为空，先检查账号，恢复备份会替换历史。
+
+### 在 1.0.0 中检查更新
+
+打开 **设置与数据 → 应用更新 → 检查更新**。首次使用默认只检查正式版，启动时检查和接收 Beta 版本均可单独开启。手动检查会再次显示曾跳过的版本。
+
+检查更新时会连接 GitHub，不上传存档、收藏和照片。确认更新后，程序会下载并校验完整包、备份当前账号、保留旧版并重启。请保持程序目录独立、可写，避免混放其他文件。详见[更新与恢复说明](UPDATES.md)。
 
 <a id="install"></a>
 ### 1. 选择下载文件并启动
@@ -34,6 +40,7 @@ Windows x64 · v0.91 Beta · 简体中文 / English · [English guide](README.en
 
    ```text
    荒野图鉴.exe
+   WildAtlas.Update.exe
    ridge.jpg
    runtime/
    data/

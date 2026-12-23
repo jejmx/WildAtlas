@@ -29,7 +29,7 @@ partial class Atlas : Form {
   if(Language==choice)return;
   Language=choice;
   try{File.WriteAllText(LanguagePath,choice);}catch(IOException){}catch(UnauthorizedAccessException){}
-  Text=L("荒野图鉴   ·   Wild Atlas","Wild Atlas")+"   0.91 Beta";
+  Text=L("荒野图鉴   ·   Wild Atlas","Wild Atlas")+"   "+UpdatePackage.Current;
   if(tray==null)return;
   tray.Text=L("荒野图鉴 · 只读存档","Wild Atlas · Read-only");
   var items=tray.ContextMenuStrip.Items;
@@ -56,7 +56,7 @@ partial class Atlas : Form {
   }
  }
  Atlas(string[] args){
-  Text=L("荒野图鉴   ·   Wild Atlas","Wild Atlas")+"   0.91 Beta";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+  Text=L("荒野图鉴   ·   Wild Atlas","Wild Atlas")+"   "+UpdatePackage.Current;Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
   AutoScaleMode=AutoScaleMode.Dpi;AutoScaleDimensions=new SizeF(96,96);
   StartPosition=FormStartPosition.CenterScreen;Size=new Size(1440,940);MinimumSize=new Size(760,520);
   BackColor=Color.FromArgb(13,43,44);view.DefaultBackgroundColor=BackColor;
@@ -93,12 +93,21 @@ partial class Atlas : Form {
     w.WebMessageReceived+=async(a,b)=>{
      if(b.Source!=Home)return;
      string m=b.TryGetWebMessageAsString();
+     if(m.StartsWith("updateData|")){
+      if(updateBackup!=null)updateBackup.TrySetResult(m.Substring(11));
+      return;
+     }
+     if(m.StartsWith("updateCheck|")){
+      var request=m.Split('|');
+      if(request.Length==3)await CheckUpdate(request[1]=="manual",request[2]=="beta");
+      return;
+     }
      if(m.StartsWith("language|")){ChangeLanguage(m.Substring(9));return;}
      if(m=="trayOn"||m=="trayOff"){toTray=m=="trayOn";return;}
      if(m.StartsWith("notice|")&&tray!=null){tray.ShowBalloonTip(5000,Atlas.L("荒野图鉴 · 新增目标","Wild Atlas · New targets"),m.Substring(7),ToolTipIcon.Info);return;}
      if(m=="merged"||m=="rollback"){await FinishRestore(m=="merged");return;}
      if(m=="ready"){
-      ready=true;status.Hide();view.Focus();
+      ready=true;SignalUpdate();status.Hide();view.Focus();
       if(test)await Check();
      }else if(m=="auto"||m=="manual")autoRead=m=="auto";
      else if(m=="refresh"&&ready&&rollbackDir==null)await RefreshData();

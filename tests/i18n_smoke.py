@@ -49,6 +49,22 @@ async function runChecks(){
  report.push($('report').innerText)
  const counts=[...document.querySelectorAll('.tiles')].map(el=>el.children.length)
  verify(counts.length>1,'fur groups')
+ visit(10)
+ verify($('updateNow').textContent===(en?'Check for updates':'检查更新'),'update button')
+ verify(!prefs.updateAuto&&!prefs.updateBeta,'offline by default')
+ const previousPost=native.postMessage
+ let command=''
+ native.postMessage=msg=>command=msg
+ $('updateNow').click()
+ verify(command==='updateCheck|manual|stable','stable check')
+ prefs.updateBeta=true
+ $('updateNow').click()
+ verify(command==='updateCheck|manual|beta','beta check')
+ prefs.updateBeta=false
+ verify($('report').innerText.includes('v1.0.0')&&!$('report').innerText.includes('0.92'),'stable label')
+ native.postMessage=previousPost
+ visit(1)
+ openShelf(2,'GRAY_WOLF')
  for(const q of ['灰狼','gray wolf','Home','首页']){
   $('uiInput').value=q
   uiResult()

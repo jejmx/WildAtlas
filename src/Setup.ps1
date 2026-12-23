@@ -1,9 +1,13 @@
 ﻿param([ValidateSet('Install','Remove','Verify','Clean','Ask')]$Action='Ask',[switch]$Test)
 $ErrorActionPreference='Stop'
-$homeDir=Join-Path $env:LOCALAPPDATA 'Programs\WildAtlasBeta'
+$homeDir=Join-Path $env:LOCALAPPDATA 'Programs\WildAtlas'
+$legacy=Join-Path $env:LOCALAPPDATA 'Programs\WildAtlasBeta'
+# Keep the existing app location when upgrading an installed beta.
+if(!$Test -and !(Test-Path -LiteralPath (Join-Path $homeDir 'app\.atlas-install')) -and (Test-Path -LiteralPath (Join-Path $legacy 'app\.atlas-install'))){$homeDir=$legacy}
 $menu=[Environment]::GetFolderPath('Programs')
 if($Test){$homeDir=Join-Path $PSScriptRoot 'install-test';$menu=$homeDir}
-$link=Join-Path $menu '荒野图鉴 Beta.lnk'
+$link=Join-Path $menu '荒野图鉴.lnk'
+$oldLink=Join-Path $menu '荒野图鉴 Beta.lnk'
 $target=Join-Path $homeDir 'app'
 if($Action -eq 'Ask'){
  $choice=Read-Host '1 安装或升级   2 卸载（保留个人数据）   3 校验文件   4 清理旧版程序   其他键退出 / 1 Install/upgrade   2 Uninstall (keep data)   3 Verify   4 Clean old versions   Other keys exit'
@@ -83,10 +87,14 @@ $old=Join-Path $homeDir ('previous-'+[guid]::NewGuid().ToString())
 if(Test-Path -LiteralPath $target){[IO.Directory]::Move($target,$old)}
 try{[IO.Directory]::Move($stage,$target)}catch{if(Test-Path -LiteralPath $old){[IO.Directory]::Move($old,$target)};throw}
 if(!$Test){
- $shortcut=(New-Object -ComObject WScript.Shell).CreateShortcut($link)
+ $shell=New-Object -ComObject WScript.Shell
+ $shortcut=$shell.CreateShortcut($link)
  $shortcut.TargetPath=Join-Path $target '荒野图鉴.exe'
  $shortcut.WorkingDirectory=$target
  $shortcut.Save()
+ if((Test-Path -LiteralPath $oldLink) -and $shell.CreateShortcut($oldLink).TargetPath -eq $shortcut.TargetPath){
+  Remove-Item -LiteralPath $oldLink
+ }
 }
 Clear-AtlasPreviousVersions $old
 Write-Output ('安装完成 / Installed '+$target)

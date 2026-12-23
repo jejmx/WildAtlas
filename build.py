@@ -33,7 +33,9 @@ for sign in [-1,1]:
  for points in [[(0,181),(60,124),(82,66)],[(60,124),(43,78),(45,43)],[(35,148),(15,108)],[(0,180),(20,200),(0,218)]]:
   d.line([(128+sign*x,y) for x,y in points],fill='#d6ecad',width=13,joint='curve')
 icon.save(work/'atlas.ico')
+common=['C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe','/nologo','/target:winexe','/platform:x64','/optimize+','/win32manifest:'+str(base/'Atlas.manifest'),'/codepage:65001','/win32icon:'+str(work/'atlas.ico'),'/r:System.Web.Extensions.dll','/r:System.IO.Compression.dll']
+subprocess.run([*common,'/out:'+str(dest/'WildAtlas.Update.exe'),str(base/'UpdatePackage.cs'),str(base/'UpdateWorker.cs')],check=True)
 exe=dest/'荒野图鉴.exe'
-subprocess.run(['C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe','/nologo','/target:winexe','/platform:x64','/optimize+','/win32manifest:'+str(base/'Atlas.manifest'),'/codepage:65001','/win32icon:'+str(work/'atlas.ico'),'/out:'+str(exe),*['/r:'+s for s in libs],str(base/'Atlas.cs'),str(base/'Splash.cs'),str(base/'Data.cs'),str(base/'Beta.cs')],check=True)
+subprocess.run([*common,'/out:'+str(exe),*['/r:'+s for s in libs],str(base/'Updates.cs'),str(base/'UpdatePackage.cs'),str(base/'Atlas.cs'),str(base/'Splash.cs'),str(base/'Data.cs'),str(base/'Beta.cs')],check=True)
 
 print('Built desktop executable',exe)

@@ -42,7 +42,7 @@ if(isEnglish)tabs.forEach((t,i)=>tabs[i]=tr(t))
 tab=7
 const sidebar=$('nav')
 document.querySelector('header strong').remove()
-document.body.insertAdjacentHTML('afterbegin','<aside><div class="logo">'+glyph(8)+'<div>'+tr('荒野图鉴')+'<small>'+(isEnglish?'FIELD GUIDE':'WILD ATLAS')+'</small></div></div><div id="railEnd"><small>●　'+tr('只读存档')+'</small><small>'+tr("桌面版")+'　0.91 Beta</small></div></aside>')
+document.body.insertAdjacentHTML('afterbegin','<aside><div class="logo">'+glyph(8)+'<div>'+tr('荒野图鉴')+'<small>'+(isEnglish?'FIELD GUIDE':'WILD ATLAS')+'</small></div></div><div id="railEnd"><small>●　'+tr('只读存档')+'</small><small>'+tr("桌面版")+'　v1.0.0</small></div></aside>')
 $('railEnd').before(sidebar)
 document.querySelector('header').insertAdjacentHTML('afterbegin','<div id="heading"></div>')
 $('heading').append($('title'),$('date'))
@@ -799,7 +799,7 @@ const prefsKey='prefs79-'+profile,noticeKey='notices79-'+profile+'-'+research.bu
 function fetchStore(key,def){
  try{return JSON.parse(localStorage.getItem(key))||def}catch{return def}
 }
-const prefs={seconds:3,daily:true,diamond:true,rare:true,go:true,wish:true,...fetchStore(prefsKey,{})}
+const prefs={updateAuto:false,updateBeta:false,seconds:3,daily:true,diamond:true,rare:true,go:true,wish:true,...fetchStore(prefsKey,{})}
 const notices=fetchStore(noticeKey,{seen:{},rows:[]})
 const noticeNames={diamond:'钻石评分',rare:'稀有毛色候选',go:'Great One',wish:'收藏心愿'}
 const unreadCount=()=>notices.rows.filter(x=>!x.read).length
@@ -831,6 +831,16 @@ function scanNotices(store,tracks,enabled=prefs){
  store.rows=added.sort((a,b)=>b.time.localeCompare(a.time)).concat(store.rows).slice(0,200)
  return added.length
 }
+let updateStatus=''
+const updateStates={
+ checking:'正在检查更新…',current:'当前更新通道暂无新版本。',busy:'正在处理其他操作，请稍后重试。',
+ offline:'无法检查更新，仍可离线使用。',skipped:'已跳过此版本，手动检查可再次查看。',later:'已推迟更新。',
+ folder:'无法更新程序目录，请解压完整包后重试。',download:'正在下载并校验更新包…',backup:'正在创建完整备份…',
+ downloadError:'更新包下载或校验失败。',backupError:'完整备份失败，已停止更新。'
+}
+function checkUpdates(mode){
+ sendNative('updateCheck|'+mode+'|'+(prefs.updateBeta?'beta':'stable'))
+}
 function initRelease(){
  const changes=buildKnown?scanNotices(notices,tracking):0
  if(changes&&prefs.toast)sendNative('notice|'+uiMessage('{0} 条新提醒，点击查看种群变化',changes))
@@ -838,6 +848,15 @@ function initRelease(){
  native.addEventListener('message',async e=>{
   const s=e.data
   if(typeof s!=='string')return
+  if(s==='updateSnapshot'){
+   try{sendNative('updateData|'+await archive(true))}catch{sendNative('updateData|')}
+   return
+  }
+  if(s.startsWith('update|')){
+   updateStatus=tr(updateStates[s.slice(7)]||'')
+   if($('updateStatus'))$('updateStatus').textContent=updateStatus
+   return
+  }
   if(s.startsWith('root|'))rootText=s.slice(5)
   else if(s.startsWith('snapshot|')){
    try{sendNative('save|'+s.slice(9)+'|'+await archive(true))}
@@ -864,8 +883,9 @@ function releasePage(){
  return
  }
  const check=(key,title)=>`<label><input type="checkbox" ${prefs[key]?'checked':''} onchange="setPref('${key}',this.checked)"> ${tr(title)}</label>`
- $('report').innerHTML=`<section class="box"><div class="line"><h2>Language / 语言</h2>${languageMenu()}</div><a href="https://github.com/jejmx/WildAtlas/releases" target="_blank" rel="noopener">${isEnglish?'View releases on GitHub':'在 GitHub 查看新版本'} ↗</a></section>
- <section class="box"><div class="line"><h2>${tr("游戏存档")}</h2><small>${tr("桌面版")} 0.91 Beta　·　${tr("构建")} ${esc(research.build)}　·　${tr("只读")}</small></div><p style="overflow-wrap:anywhere">${esc(rootText||tr('正在读取路径…'))}</p><div class="row">${btn('切换账号',"sendNative('account')")}${btn('选择存档目录',"sendNative('pick')")}<label>${tr("自动检查间隔")}　<select onchange="setPref('seconds',+this.value)">${[3,10,30,60].map(t=>`<option value="${t}" ${prefs.seconds===t?'selected':''}>${t} ${tr("秒")}</option>`).join('')}</select></label></div><p>${tr("在窗口顶部开启自动刷新。检测到变化后等待连续两次检查稳定，再读取存档。")}</p></section>
+ $('report').innerHTML=`<section class="box"><div class="line"><h2>Language / 语言</h2>${languageMenu()}</div></section>
+ <section class="box"><div class="line"><h2>${tr("应用更新")} · v1.0.0</h2><button id="updateNow" onclick="checkUpdates('manual')">${tr("检查更新")}</button></div><div class="row">${check('updateAuto',tr('启动时检查更新'))}${check('updateBeta',tr('接收 Beta 版本'))}</div><p>${tr('检查更新会连接 GitHub，不上传存档或收藏。确认后才下载并重启。')}</p><p id="updateStatus" role="status">${updateStatus}</p><a href="https://github.com/jejmx/WildAtlas/releases" target="_blank" rel="noopener">${isEnglish?'View releases on GitHub':'在 GitHub 查看新版本'} ↗</a></section>
+ <section class="box"><div class="line"><h2>${tr("游戏存档")}</h2><small>${tr("桌面版")} v1.0.0　·　${tr("构建")} ${esc(research.build)}　·　${tr("只读")}</small></div><p style="overflow-wrap:anywhere">${esc(rootText||tr('正在读取路径…'))}</p><div class="row">${btn('切换账号',"sendNative('account')")}${btn('选择存档目录',"sendNative('pick')")}<label>${tr("自动检查间隔")}　<select onchange="setPref('seconds',+this.value)">${[3,10,30,60].map(t=>`<option value="${t}" ${prefs.seconds===t?'selected':''}>${t} ${tr("秒")}</option>`).join('')}</select></label></div><p>${tr("在窗口顶部开启自动刷新。检测到变化后等待连续两次检查稳定，再读取存档。")}</p></section>
  <section class="box"><div class="line"><h2>${tr("备份与迁移")}</h2>${check('daily',tr('每日自动备份'))}</div><p>${tr("完整备份含照片、收藏、心愿、种群历史、猎获和研究数据库。每天启动或刷新后首次备份，保留最近 7 份自动备份。手动备份独立保留。")}</p>
  <div class="row">${btn('立即完整备份',"sendNative('manualBackup')",true)}${btn('打开备份目录',"sendNative('folder')")}${btn('从目录恢复',"sendNative('restore')")}${btn('导出收藏 JSON','archive()')}<label class="file">${tr("合并收藏")}<input hidden type=file accept=".json" onchange="recover(this.files[0])"></label></div>
  <p role="status">${esc((backupStatus||localStorage.getItem('backup79-'+profile)||tr('暂无备份记录')).replace(/^(备份成功|Backup complete)　/,tr('备份成功')+'　'))}</p><small>${tr("迁移时复制整个时间戳目录，在同账号恢复。历史数据将替换，已有收藏和照片优先保留。仅使用自己的备份。")}</small></section>
@@ -1266,7 +1286,7 @@ function reviewDesk(c,r){
 
 
 function diag80(){
- return {lastRefreshIssue:sessionStorage.getItem('lastIssue90')||'none',backgroundMemory:document.hidden?'lowRequested':'normal',version:'0.91-beta',build:research.build,revision:research.revision,species:speciesIds.length,
+ return {lastRefreshIssue:sessionStorage.getItem('lastIssue90')||'none',backgroundMemory:document.hidden?'lowRequested':'normal',version:'1.0.0',build:research.build,revision:research.revision,species:speciesIds.length,
   maps:new Set(A.map(x=>x[0])).size,population:A.length,trophies:B.length,logs:hunts.length,
   unmappedSpecies:A.filter(x=>!own(R,x[1])).length,unknownCoats:A.filter(x=>!F[x[6]]&&x[3]!==5).length,
   unknownLevels:A.filter(x=>!x[9]).length,paired:research.samples.length,reviewReady:auditReady,
@@ -1281,13 +1301,13 @@ function settings80(){
  <section class="box"><div class="line"><h2>${tr("数据诊断")}</h2>${btn('导出脱敏报告',"dl('WildAtlas-diagnostics',diag80())")}</div>
  <p>${tr("已读")} ${d.maps} ${tr("张地图")}，${d.population} ${tr("只动物")}。${tr("物种待核")} ${d.unmappedSpecies}，${tr("毛色待核")} ${d.unknownCoats}，${tr("等级待核")} ${d.unknownLevels}，${tr("异常区间")} ${d.invalidPeriods}。</p>
  <small>${tr("报告含版本、计数、状态及本次运行最近的刷新错误类别，不含存档路径或照片。请勿将完整备份当作诊断文件。")}</small></section>
- <section class="box"><div class="line"><h2>${tr("荒野图鉴")} · 0.91 Beta</h2>${btn('重新查看引导','welcome80Show()')}</div><p>${tr("非官方内部测试版，资料许可仍在核对。来源和隐私边界见随包说明。仅在你主动导出后生成分享文件。")}</p></section>`
+ <section class="box"><div class="line"><h2>${tr("荒野图鉴")} · v1.0.0</h2>${btn('重新查看引导','welcome80Show()')}</div><p>${tr("非官方社区工具。来源和隐私边界见随包说明。仅在你主动导出后生成分享文件。")}</p></section>`
 }
 function syncTray(){sendNative(prefs.tray?'trayOn':'trayOff')}
 function welcome80Show(){
  const d=$('welcome80')||document.createElement('dialog')
  d.id='welcome80';d.style.cssText='padding:0;width:min(590px,94vw);border:0;border-radius:18px'
- d.innerHTML=`<div class="albumBanner"><small>WILD ATLAS　 /　 0.91 BETA</small>${languageMenu()}<h2>${tr("欢迎来到荒野图鉴")}</h2><p>${tr("本地读取存档，个人收藏保存在这台电脑。")}</p></div>
+ d.innerHTML=`<div class="albumBanner"><small>WILD ATLAS　 /　 v1.0.0</small>${languageMenu()}<h2>${tr("欢迎来到荒野图鉴")}</h2><p>${tr("本地读取存档，个人收藏保存在这台电脑。")}</p></div>
  <div style="padding:18px 26px"><h2>${diag80().maps} ${tr("张地图")}　·　${fmt(A.length)} ${tr("只动物")}</h2><p>${tr("种群来自游戏快照。奖牌按评分线计算，实际结算可能降级。等级和毛色是估算或预测，请以游戏为准。")}</p>
  <p>${tr("按 Ctrl + K 查找物种或页面。先在设置中核对账号，再从收藏清单标记心愿，在出猎计划中寻找目标。换电脑前请在设置中创建完整备份。")}</p>
  <div class="row">${[['refresh','自动刷新'],['daily','每日备份'],['tray','最小化到托盘'],['toast','桌面提醒']].map(([k,t])=>`<label><input type="checkbox" id="w-${k}" ${(k==='refresh'?$('autoRead').checked:prefs[k])?'checked':''}> ${tr(t)}</label>`).join('')}</div>
@@ -2098,6 +2118,7 @@ if(!localStorage.getItem('intro-'+profile)){
 }
 sendNative('language|'+languageChoice)
 sendNative('ready');syncTray()
+if(prefs.updateAuto)setTimeout(()=>{if(prefs.updateAuto)checkUpdates('startup')},3000)
 if(pendingWelcome||!localStorage.getItem('welcome80-'+profile)){
  welcome80Show()
  if(pendingWelcome){

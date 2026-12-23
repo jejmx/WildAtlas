@@ -2,21 +2,27 @@
 
 Wild Atlas reads local saves from *theHunter: Call of the Wild*. You can compare animal populations over time, plan hunts, track individual animals and keep a collection with photos. Game saves are read-only. Wild Atlas updates its own local history when you refresh.
 
-**[Download Wild Atlas v0.91 Beta for Windows x64](https://github.com/jejmx/WildAtlas/releases/download/v0.91-beta/WildAtlas-v0.91-Windows-x64.zip)** · [SHA-256](https://github.com/jejmx/WildAtlas/releases/download/v0.91-beta/WildAtlas-v0.91-Windows-x64.sha256) · [Release notes](https://github.com/jejmx/WildAtlas/releases/tag/v0.91-beta) · [简体中文](README.md)
+**[Download Wild Atlas v1.0.0 for Windows x64](https://github.com/jejmx/WildAtlas/releases/download/v1.0.0/WildAtlas-v1.0.0-Windows-x64.zip)** · [Release notes](https://github.com/jejmx/WildAtlas/releases/tag/v1.0.0) · [简体中文](README.md)
 
 On Windows 10 or 11 x64, extract the entire archive to a writable folder outside the game directory. Keep all subfolders together. Run **荒野图鉴.exe** and select **English** from the welcome screen or top menu. The app requires [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Python is included.
 
 In **Settings & data**, check the selected account. If needed, select the numeric folder containing `trophy_lodges_adf` under `Documents\Avalanche Studios\COTW\Saves`. Refresh after the game finishes saving. Some advanced messages and reference material remain in Chinese. Names derived from reference IDs may differ from the game.
 
-## Upgrade from 0.90
+## Upgrade from 0.90 or 0.91
 
-1. In 0.90, open **设置与数据 → 备份与迁移 → 立即完整备份**. Select **打开备份目录** and copy the entire timestamped backup folder somewhere safe.
+1. In the previous version, open **设置与数据 → 备份与迁移 → 立即完整备份**. Select **打开备份目录** and copy the entire timestamped backup folder somewhere safe.
 2. Exit Wild Atlas from the system tray. Keep the old folder until you have checked the new version.
 3. Extract the complete Windows ZIP into a new writable folder outside the game directory. Start **荒野图鉴.exe** directly, or run **安装或卸载.cmd** and enter **1** to update an existing Start menu installation. The source ZIP on GitHub does not include the runtime and reference files needed to run Wild Atlas.
 4. Choose **English** in the top menu or welcome dialog. **System** follows the Windows display language. The menu also appears in **Settings & data**.
 5. Select the same game account. Check a photo, a harvest and a previous snapshot. On the same Windows account, the app normally reuses the existing data in `%LOCALAPPDATA%\WildAtlas`.
 
 If the collection looks empty, confirm the selected game account before restoring anything. A full restore replaces the account's Wild Atlas history and merges collection entries and photos. Back up the current state first and restore only backups you created. Game saves are outside the scope of this backup.
+
+## In-app updates in 1.0.0
+
+Select **Settings & data → App updates → Check for updates**. New installations check stable releases only. Startup checks and beta releases are opt-in. Manual checks include skipped versions.
+
+Checking for updates contacts GitHub without uploading your saves or collection. After confirmation, the updater downloads and verifies the package, backs up the active profile, keeps the old program and restarts. Keep the application in a dedicated writable folder. See [update and recovery instructions](UPDATES.md).
 
 ## First hunt
 

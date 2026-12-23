@@ -30,7 +30,7 @@ sealed class Splash : Control {
   using(var title=new Font("Microsoft YaHei UI",53*scale,FontStyle.Bold,GraphicsUnit.Pixel))
   using(var small=new Font("Microsoft YaHei UI",15*scale,FontStyle.Regular,GraphicsUnit.Pixel))
   using(var label=new Font("Segoe UI",14*scale,FontStyle.Bold,GraphicsUnit.Pixel)){
-   g.DrawString("W I L D    A T L A S     /     0.91 Beta",label,gold,x,y);
+   g.DrawString("W I L D    A T L A S     /     "+UpdatePackage.Current,label,gold,x,y);
    g.DrawString(Atlas.L("荒野图鉴","Wild Atlas"),title,Brushes.White,x-5*scale,y+26*scale);
    g.DrawString(Atlas.L("猎获记录    ·    种群观察    ·    个人收藏","Harvests    ·    Populations    ·    Collections"),small,soft,x,y+117*scale);
    g.DrawString(phases[step],small,soft,x,h-99*scale);
