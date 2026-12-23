@@ -1,7 +1,10 @@
-const {rarities,reserves:zhMaps,distribution,names:zhNames,D,Z:zhFurs,F,aliases,unverified,oldZ,oldNames}=/*CATALOG*/
+const {populationVariants,rarities,reserves:zhMaps,distribution,names:zhNames,D,Z:zhFurs,F,aliases,unverified,oldZ,oldNames}=/*CATALOG*/
 const englishLabels=labels=>Object.fromEntries(Object.keys(labels).map(k=>[k,englishTerm(k)]))
 const names=isEnglish?englishLabels(zhNames):zhNames
-const Z=isEnglish?englishLabels(zhFurs):zhFurs
+// The game uses a comma in these single coat names. Preserve the original
+// strings for earlier corrections, exports and bilingual search.
+const coatDisplay={PIEBALD_BLONDE:'亚麻色花斑',PIEBALD_GREY:'灰色花斑'}
+const Z=isEnglish?englishLabels(zhFurs):{...zhFurs,...coatDisplay}
 const maps=isEnglish?{...zhMaps,...reserveEnglish}:zhMaps
 const speciesKey=n=>aliases[n]?.[0], english=k=>k.toLowerCase().replaceAll('_',' '), cache='atlas-v3-'+profile
 Object.assign(fur,Z)
@@ -18,13 +21,15 @@ function savedFurLabel(n,k){
  return duplicate?zhFurs[k]+' ('+english(k)+')':zhFurs[k]
 }
 function localized(n,k){
- return isEnglish?englishTerm(k):savedFurLabel(n,k)
+ if(isEnglish)return englishTerm(k)
+ const label=savedFurLabel(n,k)
+ return label===zhFurs[k]&&coatDisplay[k]?coatDisplay[k]:label
 }
 function noteFurId(x){
  const note=notes[uid(x)]
  if(!note)return ''
  const ids=Object.keys(D[speciesKey(x[1])]||{}).filter(k=>
-  savedFurLabel(x[1],k)===note||englishTerm(k)===note)
+  savedFurLabel(x[1],k)===note||coatDisplay[k]===note||englishTerm(k)===note)
  return ids.length===1?ids[0]:''
 }
 function noteLabel(x){
@@ -89,7 +94,7 @@ async function recover(file,strict=false){
  for(let x of B){let k=uid(x);if(!notes[k]&&typeof o.notes[k]=='string')notes[k]=o.notes[k].slice(0,50)}
  for(let k in o.photos)if((albumPhotoKey(k)||B.some(x=>specimenKey(x)==k))&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(o.photos[k])&&!await photo('get',k))await photo('put',k,o.photos[k])
  for(let [k,obj] of Object.entries(o.state.fields||{}))if(albumEntryKey(k)&&!state.fields[k]&&obj&&typeof obj=='object')state.fields[k]=Object.fromEntries(Object.entries(obj).filter(([name,val])=>['map','coat','medal','score','date','added','source','weight','memo'].includes(name)&&typeof val=='string'&&val.length<=(name==='memo'?600:50)))
- for(const v of Object.values(o.state.watch||{}))if(validWatch(v))state.watch[v.build+'|'+identity(v.row)]=v
+ for(const v of Object.values(o.state.watch||{}))if(validWatch(v)){correctRow(v.row);state.watch[v.build+'|'+identity(v.row)]=v}
  merge(Object.values(o.state.community||{}).flat());for(let v of Object.values(o.state.votes||{}))if(validVote(v)&&!state.votes[voteKey(v)])state.votes[voteKey(v)]=v
  if(Array.isArray(o.deleted)&&o.deleted.every(k=>typeof k==='string'&&/^[0-9a-f]{32}$/.test(k))){
   const combined=new Set([...deletedHunts,...o.deleted])

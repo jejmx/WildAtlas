@@ -2,7 +2,7 @@
 
 Wild Atlas reads local saves from *theHunter: Call of the Wild*. You can compare animal populations over time, plan hunts, track individual animals and keep a collection with photos. Game saves are read-only. Wild Atlas updates its own local history when you refresh.
 
-**[Download Wild Atlas v1.0.0 for Windows x64](https://github.com/jejmx/WildAtlas/releases/download/v1.0.0/WildAtlas-v1.0.0-Windows-x64.zip)** · [Release notes](https://github.com/jejmx/WildAtlas/releases/tag/v1.0.0) · [简体中文](README.md)
+**[Download Wild Atlas v1.0.1 for Windows x64](https://github.com/jejmx/WildAtlas/releases/download/v1.0.1/WildAtlas-v1.0.1-Windows-x64.zip)** · [Release notes](https://github.com/jejmx/WildAtlas/releases/tag/v1.0.1) · [简体中文](README.md)
 
 On Windows 10 or 11 x64, extract the entire archive to a writable folder outside the game directory. Keep all subfolders together. Run **荒野图鉴.exe** and select **English** from the welcome screen or top menu. The app requires [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Python is included.
 
@@ -18,9 +18,9 @@ In **Settings & data**, check the selected account. If needed, select the numeri
 
 If the collection looks empty, confirm the selected game account before restoring anything. A full restore replaces the account's Wild Atlas history and merges collection entries and photos. Back up the current state first and restore only backups you created. Game saves are outside the scope of this backup.
 
-## In-app updates in 1.0.0
+## In-app updates from 1.0.0
 
-Select **Settings & data → App updates → Check for updates**. New installations check stable releases only. Startup checks and beta releases are opt-in. Manual checks include skipped versions.
+Select **Settings & data → App updates → Check for updates**. After installation, expand **Release notes** in the same section. New installations check stable releases only. Startup checks and beta releases are opt-in. Manual checks include skipped versions.
 
 Checking for updates contacts GitHub without uploading your saves or collection. After confirmation, the updater downloads and verifies the package, backs up the active profile, keeps the old program and restarts. Keep the application in a dedicated writable folder. See [update and recovery instructions](UPDATES.md).
 

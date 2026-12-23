@@ -7,7 +7,25 @@ for(const x of A){
  const id=identity(x)
  liveIndex.set(id,liveIndex.has(id)?null:x)
 }
+function correctRow(x){
+ const variant=populationVariants[x[0]]?.[x[1]]
+ if(variant)x[1]=variant
+ const live=liveIndex.get(identity(x))
+ if(live&&(variant||['Mountain Goat','Snow Goose'].includes(x[1]))){x.splice(0,10,...live.slice(0,10));return}
+ if(variant&&x[3]!==5){
+  const result=seedResult(variant,x[2],x[8])
+  x[6]=result?Object.keys(F).find(label=>F[label]===result.k)||'待核实':'待核实'
+  x[7]=+(!!result&&result.w/result.total<.003)
+ }
+ if(['Mountain Goat','Snow Goose'].includes(x[1])&&x[3]!==5)x[3]=x[4]>0?1+R[x[1]][1].filter(t=>Math.fround(x[4])>=Math.fround(t)).length:0
+}
 state.watch??={}
+for(const [id,v] of Object.entries(state.watch)){
+ if(!validWatch(v))continue
+ correctRow(v.row)
+ const key=v.build+'|'+identity(v.row)
+ if(key!==id){state.watch[key]??=v;delete state.watch[id]}
+}
 function validWatch(v){
  const x=v?.row
  return typeof v?.build==='string'&&/^(unknown|[0-9]+)$/.test(v.build)&&Array.isArray(x)&&x.length===10&&

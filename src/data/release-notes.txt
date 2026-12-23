@@ -1,0 +1,13 @@
+荒野图鉴 v1.0.1 · 种群与奖牌修复
+
+• 银岭峰和阿斯基岭显示落基山大角羊，阿罗约和得州保留沙漠大角羊。同步修正阿斯基岭的林地驯鹿和密西西比、得州的野猪识别。野猪缺少可靠毛色规则时显示待核实。
+• 北美野山羊白银、黄金、钻石线调整为 52.72、84.12、107.67。雪雁调整为 2.80、3.40、3.85。仪表盘与物种百科使用相同评分线。
+• 北美浣熊的“亚麻色花斑”和“灰色花斑”各表示一种毛色。保留原有收藏和修订记录。
+• 更新后请刷新存档。仅有汇总数据的旧快照保留当时的奖牌计数。评分牌是预测，实际结算以游戏为准。
+
+Wild Atlas v1.0.1 · Population and medal fixes
+
+• Silver Ridge Peaks and Askiy Ridge now show Rocky Mountain Bighorn Sheep. Rancho del Arroyo and Goodnight Ranch retain Desert Bighorn Sheep. Corrected Woodland Caribou on Askiy Ridge and Wild Hog on Mississippi Acres and Goodnight Ranch. Unverified hog furs remain unknown.
+• Updated Silver, Gold and Diamond thresholds for Mountain Goat (52.72, 84.12, 107.67) and Snow Goose (2.80, 3.40, 3.85) in the dashboard and species guide.
+• Each raccoon pattern, Piebald Blonde or Piebald Grey, represents one fur type. Existing collection entries and corrections are preserved.
+• Refresh after updating. Older summary-only snapshots retain their original medal counts. Final in-game medals may differ from predictions.

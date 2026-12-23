@@ -10,13 +10,13 @@ using System.Net;
 using System.Reflection;
 
 [assembly: AssemblyProduct("Wild Atlas")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
-[assembly: AssemblyInformationalVersion("1.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyInformationalVersion("1.0.1")]
 
 // Shared by the desktop app and the detached Windows updater.
 internal static class UpdatePackage {
- internal const string Current="v1.0.0";
+ internal const string Current="v1.0.1";
  internal const string Exe="荒野图鉴.exe";
  internal const string Helper="WildAtlas.Update.exe";
  const string Api="https://api.github.com/repos/jejmx/WildAtlas/releases?per_page=100";

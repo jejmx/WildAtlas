@@ -2,6 +2,7 @@
 from collections import Counter, defaultdict
 from contextlib import closing
 from datetime import datetime
+from .population_rules import interpret_frame
 import json, sqlite3, struct, zlib
 
 def compare(before, after):
@@ -40,6 +41,7 @@ def transitions(path,version,extra,current,rules,grade,predict):
             prev=None
             for t,d in seq:
                 animals,meta=load(d)
+                interpret_frame(m, animals)
                 if prev:
                     start,prior,old,details=prev
                     changes,unknown,lost,gained=compare(old,animals)

@@ -31,6 +31,10 @@ async function runChecks(){
  verify(tabs[7]===(en?'Home':'首页'),'home')
  verify(mapName(1)===(en?'Layton Lake District':'莱顿湖区'),'reserve')
  verify(names.GRAY_WOLF===(en?'Gray Wolf':zhNames.GRAY_WOLF),'wolf')
+ verify(seedResult('Raccoon',2,3071381379)?.k==='PIEBALD_BLONDE','reported raccoon seed')
+ verify(furLabel([18,'Raccoon',2,1,4.7954,4.821,'Piebald Blonde'],6)===(en?'Piebald Blonde':'亚麻色花斑'),'single fur')
+ verify(collectionValue('COMMON_RACCOON','coat','灰色，带花斑')===(en?'Piebald Grey':'灰色花斑'),'legacy raccoon')
+ verify(collectionValue('COMMON_RACCOON','coat','灰色花斑',false,true)==='灰色，带花斑','preserve format 3')
  verify(Z.ALBINO===(en?'Albino':zhFurs.ALBINO),'albino')
  verify(state.done['GRAY_WOLF/ALBINO']===true,'legacy collection')
  document.querySelectorAll('dialog[open]').forEach(d=>d.close())
@@ -44,12 +48,20 @@ async function runChecks(){
   }
   report.push($('report').innerText.slice(0,4000))
  }
+ bookAnimal='MOUNTAIN_GOAT';visit(8)
+ verify(['52.72','84.12','107.67'].every(t=>$('report').innerText.includes(t)),'goat book')
+ for(const [map,old,expected] of [[9,'Desert Bighorn Sheep','RM Bighorn Sheep'],[19,'Caribou','Caribou #2'],[12,'Feral Pig','Wild Hog']]){
+  const row=[map,old,1,2,90,100,'Brown',0,4321,2]
+  correctRow(row)
+  verify(row[1]===expected,'watch migration '+expected)
+ }
  visit(1)
  openShelf(2,'GRAY_WOLF')
  report.push($('report').innerText)
  const counts=[...document.querySelectorAll('.tiles')].map(el=>el.children.length)
  verify(counts.length>1,'fur groups')
  visit(10)
+ verify($('releaseNotes').textContent.includes(en?'Mountain Goat':'北美野山羊')&&$('releaseNotes').textContent.includes('107.67'),'release notes')
  verify($('updateNow').textContent===(en?'Check for updates':'检查更新'),'update button')
  verify(!prefs.updateAuto&&!prefs.updateBeta,'offline by default')
  const previousPost=native.postMessage
@@ -61,7 +73,7 @@ async function runChecks(){
  $('updateNow').click()
  verify(command==='updateCheck|manual|beta','beta check')
  prefs.updateBeta=false
- verify($('report').innerText.includes('v1.0.0')&&!$('report').innerText.includes('0.92'),'stable label')
+ verify($('report').innerText.includes('v1.0.1')&&!$('report').innerText.includes('0.92'),'stable label')
  native.postMessage=previousPost
  visit(1)
  openShelf(2,'GRAY_WOLF')

@@ -38,6 +38,7 @@ if desktop:
    else:shutil.copyfile(src,tmp)
    tmp.replace(dst)
 from references import readRef
+from data.population_rules import apply_rules, population_name, medal
 H,R=readRef('rules')
 level_rules=readRef('levels')['byHash']
 def difficulty(bounds,weight,flag):
@@ -56,9 +57,7 @@ def read(p):
 def arr(i,s):
  return range(u(a,i),u(a,i)+u(a,i+8)*s,s)
 def stamp(t):return datetime.datetime.fromtimestamp(t).strftime('%Y-%m-%d %H:%M:%S')
-def grade(n,s):
- if s<=0:return 0
- return 1+sum(s>=x for x in R[n][1]) if n in R else -1
+def grade(n,s):return medal(R,n,s)
 def animal(j):
  sex,w,s,flag,_,seed=struct.unpack_from('<B3xffBB2xI',a,j)
  fur='待核实'
@@ -66,7 +65,7 @@ def animal(j):
  if flag==1:fur='专属外观待核实'
  elif n in R and (f:=R[n][2].get(str(sex))):
   fur,rare=predict(f,seed)
- frame.append((n,sex,seed,a[j+8:j+12].hex(),flag))
+ frame.append((raw_name,sex,seed,a[j+8:j+12].hex(),flag))
  return [idx,n,sex,5 if flag==1 else grade(n,s),round(s,7),round(w,3),fur,int(rare),seed,difficulty(bounds,w,flag),s,w]
 history=storage/('history-'+profile+'.json')
 hist=json.loads(history.read_text('utf8')) if history.exists() else {}
@@ -83,6 +82,7 @@ current_maps=set()
 build=steam_version()
 logs=set()
 catalog=readRef('catalog')
+apply_rules(H,R,level_rules,catalog,readRef('extraLimits'))
 # Companion may list male and female weights in separate rows for one coat.
 # Keep both sex-specific classifications and a single shared collection key.
 rarities=readRef('rarity')
@@ -131,9 +131,10 @@ for d in [*sorted((root/'slots').glob('[0-9]')),root]:
   frame=[]
   details={}
   for j in arr(8,sizes[b'AnimalPopulationData']):
-   n=H.get(str(u(a,j)),hex(u(a,j)))
+   raw_name=H.get(str(u(a,j)),hex(u(a,j)))
+   n=population_name(idx,raw_name)
    key_name,limits=level_rules.get(f'{u(a,j):08X}',(None,[]))
-   bounds=limits if key_name==n else []
+   bounds=limits if key_name==raw_name else []
    A=[animal(k) for g in arr(j+8,sizes[b'AnimalGroupData']) for k in arr(g+24,32)]
    for row in A:details[row[8]]=(row[5],row[9],len(bounds)+1 if bounds else 0)
    if d==root:rows.extend(A)
@@ -277,13 +278,18 @@ with closing(sqlite3.connect(storage/('coat-'+profile+'.sqlite3'))) as db:
 research['hunts']=harvests(logs,loglinks,book,research,catalog,local,grade,stamp)
 research['desk']=[H,level_rules,readRef('minimum')]
 research['caps']={name:len(limits)+1 for name,limits in level_rules.values() if limits}
+for variants in catalog['populationVariants'].values():
+ for raw_name,variant in variants.items():
+  if raw_name in research['caps']:research['caps'].setdefault(variant,research['caps'][raw_name])
 research['tables']={n:v[2] for n,v in R.items()}
 research['currentMaps']=sorted(current_maps)
 save(typefile,json.dumps({k:sorted(v) for k,v in evidence.items() if v}))
 print('estimated coats',sum(bool(x[11]) for x in book))
 print('rows',len(rows),'trophies',len(book),'unknown',set(x[1] for x in rows if x[1] not in R))
 print('types',set((x[1],x[0]) for x in book))
-payload=[rows,book,sorted(hist.values(),key=lambda x:x[1]),{n:v[:2]+[{g:list(dict.fromkeys(name for name,w in f['entries'])) for g,f in v[2].items()}] for n,v in R.items()},profile]
+# Correct labels in older aggregate-only snapshots without inventing new medal counts.
+history_view=[[m,t,[[population_name(m,x[0]),*x[1:]] for x in stats]] for m,t,stats in hist.values()]
+payload=[rows,book,sorted(history_view,key=lambda x:x[1]),{n:v[:2]+[{g:list(dict.fromkeys(name for name,w in f['entries'])) for g,f in v[2].items()}] for n,v in R.items()},profile]
 from data.local_refresh import config,launch
 multi=len(candidates)>1 or '--multi' in sys.argv
 button={} if desktop else config(out,profile,multi)
@@ -296,6 +302,8 @@ html=html.replace('/*TARGETS*/',(data/'targets.js').read_text('utf8'))
 html=html.replace('/*TRACK*/',(data/'track.js').read_text('utf8'))
 html=html.replace('/*HUNTS*/',(data/'hunts.js').read_text('utf8'))
 html=html.replace('/*BUTTON*/',(data/'button.js').read_text('utf8')).replace('/*BUTTON_CONFIG*/',json.dumps(button))
+notes=(data/'release-notes.txt').read_text('utf-8-sig').strip()
+html=html.replace('/*RELEASE_NOTES*/',json.dumps(notes,ensure_ascii=False).replace('<',r'\u003c'))
 if desktop:
  site=storage/'site'
  site.mkdir(exist_ok=True)

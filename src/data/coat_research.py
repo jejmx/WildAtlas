@@ -12,6 +12,7 @@ import re
 import sqlite3
 import struct
 import zlib
+from .population_rules import interpret_frame
 
 
 def steam_version():
@@ -61,7 +62,7 @@ def pack_snapshot(animals):
 def collect(path, frames, logs, catalog, local, rules, version):
     build, updated = version
     # Store raw observations. Re-evaluate predictions after rule changes.
-    rev = hashlib.sha256(json.dumps({n:v[2] for n,v in rules.items()},
+    rev = hashlib.sha256(json.dumps({n:v[2] for n,v in rules.items() if n!="Wild Hog" or v[2]},
                                  sort_keys=True).encode()).hexdigest()[:10]
     with closing(sqlite3.connect(path)) as db, db:
         db.executescript("""
@@ -132,7 +133,7 @@ def pair(by_map, load, logs, catalog, local, rules):
         duplicates = Counter(times)
         for i in range(len(frames)-1,min(before)-1,-1):
             ts,digest = frames[i]
-            animals = load(digest)
+            animals = interpret_frame(m, load(digest))
             if i in before:
                 hits = defaultdict(list)
                 seeds = Counter()
