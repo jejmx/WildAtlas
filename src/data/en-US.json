@@ -1132,5 +1132,12 @@
   "检查更新": "Check for updates",
   "启动时检查更新": "Check for updates at startup",
   "接收 Beta 版本": "Include beta releases",
-  "检查更新会连接 GitHub，不上传存档或收藏。确认后才下载并重启。": "Checks contact GitHub without uploading saves or collections. Downloads and restarts require confirmation."
+  "检查更新会连接 GitHub，不上传存档或收藏。确认后才下载并重启。": "Checks contact GitHub without uploading saves or collections. Downloads and restarts require confirmation.",
+  "GitHub 服务暂时不可用，请稍后重试。": "GitHub is temporarily unavailable. Try again later.",
+  "GitHub 拒绝了更新请求，请检查网络或代理设置。": "GitHub denied the request. Check your network or proxy settings.",
+  "连接 GitHub 超时，请检查网络后重试。": "GitHub timed out. Check your connection and retry.",
+  "无法验证更新信息，请稍后再试或前往 GitHub 查看。": "Could not verify update information. Try again later or visit GitHub.",
+  "无法连接 GitHub，请检查网络或代理。仍可离线使用。": "Cannot reach GitHub. Check your network or proxy. You can continue offline.",
+  "GitHub API 请求已达上限，预计 {0} 恢复（剩余 {1}）。仍可重试主通道。": "GitHub API limit reached. Expected reset at {0} ({1} remaining). You can retry the primary source.",
+  "等待时间已结束，可重新检查更新。": "The waiting period is over. Check for updates again."
 }

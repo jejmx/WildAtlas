@@ -1,13 +1,11 @@
-荒野图鉴 v1.0.1 · 种群与奖牌修复
+荒野图鉴 v1.0.2 Preview 1 · 更新检查优化
 
-• 银岭峰和阿斯基岭显示落基山大角羊，阿罗约和得州保留沙漠大角羊。同步修正阿斯基岭的林地驯鹿和密西西比、得州的野猪识别。野猪缺少可靠毛色规则时显示待核实。
-• 北美野山羊白银、黄金、钻石线调整为 52.72、84.12、107.67。雪雁调整为 2.80、3.40、3.85。仪表盘与物种百科使用相同评分线。
-• 同版本修订：北美浣熊恢复游戏内名称“亚麻色，带花斑”和“灰色，带花斑”。已安装早期 1.0.1 的用户如需此修订，请手动重新下载完整包。
-• 更新后请刷新存档。仅有汇总数据的旧快照保留当时的奖牌计数。评分牌是预测，实际结算以游戏为准。
+• 优先从 GitHub Raw 读取版本信息，读取或验证失败后再尝试 GitHub Releases API。
+• 短时间重复检查会复用成功结果。API 达到限额时显示预计恢复时间和倒计时，仍可重试主通道。
+• 分别提示网络连接异常、超时、访问受限、服务器异常和版本信息错误。离线使用不受影响。
 
-Wild Atlas v1.0.1 · Population and medal fixes
+Wild Atlas v1.0.2 Preview 1 · Update checks
 
-• Silver Ridge Peaks and Askiy Ridge now show Rocky Mountain Bighorn Sheep. Rancho del Arroyo and Goodnight Ranch retain Desert Bighorn Sheep. Corrected Woodland Caribou on Askiy Ridge and Wild Hog on Mississippi Acres and Goodnight Ranch. Unverified hog furs remain unknown.
-• Updated Silver, Gold and Diamond thresholds for Mountain Goat (52.72, 84.12, 107.67) and Snow Goose (2.80, 3.40, 3.85) in the dashboard and species guide.
-• Revised package: restored the original Chinese names for Piebald Blonde and Piebald Grey raccoons. If you already installed the earlier 1.0.1 build, download the ZIP again to get this change.
-• Refresh after updating. Older summary-only snapshots retain their original medal counts. Final in-game medals may differ from predictions.
+• Check GitHub Raw first and fall back to the GitHub Releases API if the index is unavailable or invalid.
+• Reuse recent results. If the API reaches its limit, see the expected reset time and countdown. The primary source remains available for retries.
+• Separate messages explain connection failures, timeouts, access restrictions, server errors and invalid update information. Offline features remain available.

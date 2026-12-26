@@ -7,6 +7,7 @@ using System.Windows.Forms;
 
 partial class Atlas {
  bool checking,startedCheck;
+ UpdatePackage.FeedClient updateFeed;
  TaskCompletionSource<string> updateBackup;
  void SignalUpdate(){
   var name=Environment.GetEnvironmentVariable("WILD_ATLAS_UPDATED");
@@ -45,7 +46,8 @@ partial class Atlas {
   string step="offline",work=null;
   try{
    Send("update|checking");
-   var release=await Task.Run(()=>UpdatePackage.Check(beta,UpdatePackage.Current));
+   if(updateFeed==null)updateFeed=new UpdatePackage.FeedClient(store,UpdatePackage.ReadFeed,UpdatePackage.Now);
+   var release=await Task.Run(()=>updateFeed.Check(beta,UpdatePackage.Current,manual));
    if(IsDisposed||Disposing)return;
    if(release==null){Send("update|current");return;}
    if(!manual&&File.Exists(skip)&&File.ReadAllText(skip)==release.tag_name){Send("update|skipped");return;}
@@ -96,6 +98,8 @@ partial class Atlas {
    handedOff=true;
    busy=false;
    Close();
+  }catch(UpdatePackage.FeedError error){
+   if(!IsDisposed&&!Disposing)Send("update|"+error.Code+"|"+error.Until);
   }catch{
    if(!IsDisposed&&!Disposing){
     Send("update|"+(step=="download"||step=="backup"?step+"Error":step));

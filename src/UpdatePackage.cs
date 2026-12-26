@@ -10,13 +10,13 @@ using System.Net;
 using System.Reflection;
 
 [assembly: AssemblyProduct("Wild Atlas")]
-[assembly: AssemblyVersion("1.0.1.0")]
-[assembly: AssemblyFileVersion("1.0.1.0")]
-[assembly: AssemblyInformationalVersion("1.0.1")]
+[assembly: AssemblyVersion("1.0.2.0")]
+[assembly: AssemblyFileVersion("1.0.2.0")]
+[assembly: AssemblyInformationalVersion("1.0.2")]
 
 // Shared by the desktop app and the detached Windows updater.
 internal static class UpdatePackage {
- internal const string Current="v1.0.1";
+ internal const string Current="v1.0.2-preview1";
  internal const string Exe="荒野图鉴.exe";
  internal const string Helper="WildAtlas.Update.exe";
  const string Api="https://api.github.com/repos/jejmx/WildAtlas/releases?per_page=100";
@@ -43,33 +43,42 @@ internal static class UpdatePackage {
   return new Version(int.Parse(n[0]),int.Parse(n[1]),n.Length>2?int.Parse(n[2]):0,tag.EndsWith("-beta")?0:1);
  }
  internal static Release Select(string json,bool beta,string current){
+  return Choose(new JavaScriptSerializer().Deserialize<Release[]>(json),beta,current);
+ }
+ static Asset AssetFor(Release r){
+   string name="WildAtlas-"+r.tag_name.Split('-')[0]+"-Windows-x64.zip";
+   var a=(r.assets??new Asset[0]).SingleOrDefault(x=>x!=null&&x.name==name);
+   if(a==null)return null;
+   if(a.state!="uploaded"||a.size<1||a.size>Limit||a.browser_download_url!=Releases+r.tag_name+"/"+name||
+      !Regex.IsMatch(a.digest??"",@"\Asha256:[0-9a-f]{64}\z"))throw new InvalidDataException();
+   return a;
+ }
+ static Release Choose(Release[] entries,bool beta,string current){
   // A local preview must be able to upgrade to the public beta of the same version.
   bool preview=current.EndsWith("-preview1",StringComparison.Ordinal);
   var best=Number(preview?current.Substring(0,current.Length-9):current);
   if(best==null)throw new InvalidDataException();
   Release result=null;
-  foreach(var r in new JavaScriptSerializer().Deserialize<Release[]>(json)){
+  foreach(var r in entries){
    var v=Number(r.tag_name);
    if(v==null||v<best||(v==best&&!preview)||r.draft||(!beta&&(r.prerelease||r.tag_name.EndsWith("-beta"))))continue;
-   string name="WildAtlas-"+r.tag_name.Split('-')[0]+"-Windows-x64.zip";
-   var a=(r.assets??new Asset[0]).SingleOrDefault(x=>x.name==name);
+   var a=AssetFor(r);
    if(a==null)continue;
-   if(a.state!="uploaded"||a.size<1||a.size>Limit||a.browser_download_url!=Releases+r.tag_name+"/"+name||
-      !Regex.IsMatch(a.digest??"",@"\Asha256:[0-9a-f]{64}\z"))throw new InvalidDataException();
    result=r;r.Package=a;best=v;preview=false;
   }
   return result;
  }
- static void Fetch(string url,Stream output,long max){
+ static void Fetch(string url,Stream output,long max,int timeout=20000){
   ServicePointManager.SecurityProtocol|=SecurityProtocolType.Tls12;
   for(int hop=0;hop<5;hop++){
    var uri=new Uri(url);
-   if(uri.Scheme!="https"||!uri.IsDefaultPort||!new[]{"github.com","api.github.com","release-assets.githubusercontent.com","objects.githubusercontent.com"}.Contains(uri.Host))
+   bool allowed=url==Raw||new[]{"github.com","api.github.com","release-assets.githubusercontent.com","objects.githubusercontent.com"}.Contains(uri.Host);
+   if(uri.Scheme!="https"||!uri.IsDefaultPort||!allowed)
     throw new InvalidDataException();
    var req=(HttpWebRequest)WebRequest.Create(uri);
    req.UserAgent="WildAtlas/"+Current;
    req.AllowAutoRedirect=false;
-   req.Timeout=20000;req.ReadWriteTimeout=30000;
+   req.Timeout=timeout;req.ReadWriteTimeout=timeout==20000?30000:timeout;
    using(var response=(HttpWebResponse)req.GetResponse()){
     if((int)response.StatusCode>=300&&(int)response.StatusCode<400){
      url=new Uri(uri,response.Headers["Location"]).AbsoluteUri;continue;
@@ -87,12 +96,120 @@ internal static class UpdatePackage {
   }
   throw new IOException();
  }
- internal static Release Check(bool beta,string current){
-  using(var data=new MemoryStream()){
-   Fetch(Api,data,2*1024*1024);
-   return Select(System.Text.Encoding.UTF8.GetString(data.ToArray()),beta,current);
+ internal const string Raw="https://raw.githubusercontent.com/jejmx/WildAtlas/main/version.json";
+ internal static long Now(){
+  return (DateTime.UtcNow.Ticks-621355968000000000L)/TimeSpan.TicksPerSecond;
+ }
+ internal sealed class FeedError : Exception {
+  internal readonly string Code;
+  internal readonly long Until;
+  internal FeedError(string code,long until=0):base(code){Code=code;Until=until;}
+ }
+ internal static FeedError HttpError(int status,string remaining,string reset,string retry,long now){
+  if(status==429||status==403&&(remaining=="0"||!String.IsNullOrEmpty(retry))){
+   long until,delay;
+   if(!long.TryParse(reset,out until)||until<=now)until=now+60;
+   if(long.TryParse(retry,out delay)&&delay>0&&delay<=86400)
+    until=remaining=="0"?Math.Max(until,now+delay):now+delay;
+   return new FeedError("limited",Math.Min(until,now+86400));
+  }
+  return new FeedError(status>=500?"server":status==403?"denied":"invalid");
+ }
+ internal static string ReadFeed(string url){
+  try{
+   using(var data=new MemoryStream()){
+    Fetch(url,data,2*1024*1024,url==Raw?7000:12000);
+    return new System.Text.UTF8Encoding(false,true).GetString(data.ToArray()).TrimStart('\uFEFF');
+   }
+  }catch(WebException e){
+   using(var response=e.Response as HttpWebResponse){
+    if(response==null)throw new FeedError(e.Status==WebExceptionStatus.Timeout?"timeout":"offline");
+    var h=response.Headers;
+    throw HttpError((int)response.StatusCode,h["X-RateLimit-Remaining"],h["X-RateLimit-Reset"],h["Retry-After"],Now());
+   }
+  }catch(InvalidDataException){throw new FeedError("invalid");}
+  catch(System.Text.DecoderFallbackException){throw new FeedError("invalid");}
+  catch(IOException){throw new FeedError("offline");}
+ }
+ internal sealed class FeedClient {
+  readonly Func<string,string> read;
+  readonly Func<long> clock;
+  readonly string cooldown,lastCheck;
+  long apiReset,checkedAt;
+  string cached;
+  internal FeedClient(string store,Func<string,string> reader,Func<long> time){
+   read=reader;clock=time;
+   if(store==null)return;
+   lastCheck=Path.Combine(store,"update-current.txt");
+   cooldown=Path.Combine(store,"github-api-reset.txt");
+   try{
+    long t;
+    if(File.Exists(cooldown)&&long.TryParse(File.ReadAllText(cooldown),out t)&&t<=clock()+86400)apiReset=t;
+   }catch(IOException){}catch(UnauthorizedAccessException){}
+  }
+  static Release Parse(string json,bool raw,bool beta,string current){
+   try{
+    if(String.IsNullOrWhiteSpace(json)||!json.TrimStart().StartsWith("["))throw new FeedError("invalid");
+    var entries=new JavaScriptSerializer().Deserialize<Release[]>(json);
+    if(entries==null||entries.Length==0||entries.Any(r=>r==null)||!entries.Any(r=>Number(r.tag_name)!=null))throw new FeedError("invalid");
+    if(raw){
+     // The raw index must contain a complete stable release even for beta clients.
+     if(!entries.Any(r=>!r.draft&&!r.prerelease&&Number(r.tag_name)!=null&&!r.tag_name.EndsWith("-beta")))
+      throw new FeedError("invalid");
+     foreach(var r in entries){
+      if(r.draft||Number(r.tag_name)==null||String.IsNullOrWhiteSpace(r.body)||
+         r.prerelease!=r.tag_name.EndsWith("-beta")||AssetFor(r)==null)throw new FeedError("invalid");
+     }
+    }
+    return Choose(entries,beta,current);
+   }catch(ArgumentException){throw new FeedError("invalid");}
+   catch(InvalidOperationException){throw new FeedError("invalid");}
+   catch(InvalidDataException){throw new FeedError("invalid");}
+   catch(MissingMethodException){throw new FeedError("invalid");}
+   catch(FormatException){throw new FeedError("invalid");}
+   catch(OverflowException){throw new FeedError("invalid");}
+  }
+  internal Release Check(bool beta,string current,bool manual){
+   // Across restarts cache only a negative result, never an installable URL or digest.
+   string key=current+(beta?" beta":" stable");
+   if(!manual&&lastCheck!=null)try{
+    if(File.Exists(lastCheck)){
+     var fields=File.ReadAllLines(lastCheck);
+     long when;
+     if(fields.Length==2&&fields[0]==key&&long.TryParse(fields[1],out when)&&clock()>=when&&clock()-when<300)return null;
+    }
+   }catch(IOException){}catch(UnauthorizedAccessException){}
+   long age=clock()-checkedAt;
+   if(cached!=null&&age>=0&&age<(manual?60:300))return Parse(cached,false,beta,current);
+   foreach(var source in new[]{Raw,Api}){
+    bool raw=source==Raw;
+    if(!raw&&apiReset>clock())throw new FeedError("limited",apiReset);
+    try{
+     string json=read(source);
+     Release selected=Parse(json,raw,beta,current);
+     // Keep only public metadata in memory. Always reapply the selected channel.
+     cached=json;checkedAt=clock();
+     if(lastCheck!=null)try{
+      File.WriteAllLines(lastCheck,selected==null?new[]{key,checkedAt.ToString()}:new string[0]);
+     }catch(IOException){}catch(UnauthorizedAccessException){}
+     return selected;
+    }catch(FeedError e){
+     if(raw)continue;
+     if(e.Code=="limited"){
+      apiReset=e.Until;
+      if(cooldown!=null)try{File.WriteAllText(cooldown,apiReset.ToString());}
+      catch(IOException){}catch(UnauthorizedAccessException){}
+     }
+     throw;
+    }
+   }
+   throw new FeedError("offline");
   }
  }
+ internal static Release Check(bool beta,string current){
+  return new FeedClient(null,ReadFeed,Now).Check(beta,current,true);
+ }
+
  internal static string Hash(string path){
   using(var s=File.OpenRead(path))using(var sha=SHA256.Create())
    return BitConverter.ToString(sha.ComputeHash(s)).Replace("-","").ToLowerInvariant();

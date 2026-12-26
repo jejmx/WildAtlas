@@ -10,7 +10,7 @@ class UpdateTests {
  static void Assert(bool ok){if(!ok)throw new Exception("Update assertion failed");}
  static string Feed(string tag){
   var name="WildAtlas-"+tag.Split('-')[0]+"-Windows-x64.zip";
-  return new JavaScriptSerializer().Serialize(new {tag_name=tag,prerelease=tag.EndsWith("-beta"),
+  return new JavaScriptSerializer().Serialize(new {tag_name=tag,body="Test release",prerelease=tag.EndsWith("-beta"),
    assets=new[]{new {name=name,state="uploaded",size=900,digest="sha256:"+new string('0',64),
    browser_download_url="https://github.com/jejmx/WildAtlas/releases/download/"+tag+"/"+name}}});
  }
@@ -18,9 +18,84 @@ class UpdateTests {
   try{action();}catch(InvalidDataException){return;}
   throw new Exception("Invalid input accepted");
  }
+ static void CheckSources(){
+  long now=1800000000;
+  int raw=0,api=0;
+  string index=File.ReadAllText("version.json");
+  string stable="v1.0.2";
+  string future="["+Feed("v1.1.0-beta")+","+Feed(stable)+"]";
+  string input=index;
+  bool limited=false;
+  Func<string,string> read=url=>{
+   if(url==UpdatePackage.Raw){
+    raw++;
+    if(input==null)throw new UpdatePackage.FeedError("timeout");
+    return input;
+   }
+   api++;
+   if(limited)throw UpdatePackage.HttpError(403,"0",(now+180).ToString(),null,now);
+   return future;
+  };
+  var folder=Directory.CreateDirectory(Path.Combine("build","feed-"+Guid.NewGuid().ToString("N"))).FullName;
+  var client=new UpdatePackage.FeedClient(folder,read,()=>now);
+  var found=client.Check(false,"v0.90-beta",true);
+  Assert(found.body.Length>10&&raw==1&&api==0);
+  Assert(client.Check(false,"v0.90-beta",true).tag_name==found.tag_name&&raw==1);
+  input=future;now+=61;
+  Assert(client.Check(false,"v1.0.2-preview1",true).tag_name==stable);
+  Assert(client.Check(true,"v1.0.2-preview1",true).tag_name=="v1.1.0-beta"&&raw==2&&api==0);
+  foreach(string bad in new[]{null,"[]","[null]","{}","<html>",future.Replace("github.com","wrong.invalid"),future.Replace("sha256:","bad:")}){
+   now+=61;input=bad;
+   int count=api;
+   Assert(client.Check(false,"v1.0.1",true).tag_name==stable&&api==count+1);
+  }
+  now+=61;input=null;limited=true;
+  int before=api;
+  for(int i=0;i<2;i++){
+   try{client.Check(false,"v1.0.1",true);throw new Exception();}
+   catch(UpdatePackage.FeedError e){Assert(e.Code=="limited"&&e.Until==now+180);}
+   client=new UpdatePackage.FeedClient(folder,read,()=>now);
+  }
+  Assert(api==before+1);
+  input=future;
+  Assert(client.Check(false,"v1.0.1",true).tag_name==stable&&api==before+1);
+  now+=181;limited=false;input=null;
+  Assert(client.Check(false,"v1.0.1",true).tag_name==stable&&api==before+2);
+  Assert(UpdatePackage.HttpError(403,"2",null,null,now).Code=="denied");
+  Assert(UpdatePackage.HttpError(503,null,null,null,now).Code=="server");
+  Assert(UpdatePackage.HttpError(429,null,null,"120",now).Until==now+120);
+  input=future;now+=301;
+  Assert(client.Check(false,stable,false)==null);
+  int reads=raw;
+  client=new UpdatePackage.FeedClient(folder,read,()=>now);
+  Assert(client.Check(false,stable,false)==null&&raw==reads);
+  Assert(client.Check(true,stable,false)!=null&&raw==reads+1);
+  now+=301;
+  Assert(client.Check(false,stable,false)==null&&raw==reads+2);
+  Console.WriteLine("Raw, fallback, channel filters, cache, persistence, rate limit and recovery passed.");
+ }
+
  static void Main(string[] args){
-  if(args.Length==1&&args[0]=="online"){
-   var remote=UpdatePackage.Check(true,"v0.90-beta");
+  try{Run(args);}
+  catch(UpdatePackage.FeedError e){
+   Console.Error.WriteLine("Feed check: "+e.Code+" reset="+e.Until);
+   Environment.ExitCode=1;
+  }catch(Exception e){
+   Console.Error.WriteLine(e.GetType().Name+" "+e.Message+" "+e.StackTrace);
+   Environment.ExitCode=1;
+  }
+ }
+ static void Run(string[] args){
+  if(args.Length==1&&(args[0]=="online"||args[0]=="local-index")){
+   var client=new UpdatePackage.FeedClient(null,url=>{
+    if(args[0]=="local-index"){
+     Assert(url==UpdatePackage.Raw);
+     return File.ReadAllText("version.json");
+    }
+    try{return UpdatePackage.ReadFeed(url);}
+    catch(UpdatePackage.FeedError e){Console.WriteLine(url+" "+e.Code);throw;}
+   },UpdatePackage.Now);
+   var remote=client.Check(true,"v0.90-beta",true);
    Assert(remote!=null);
    string dir=Path.Combine("build",Guid.NewGuid().ToString("N"));
    Directory.CreateDirectory(dir);
@@ -40,8 +115,10 @@ class UpdateTests {
    }
    throw new Exception();
   }
-  var current=UpdatePackage.Current;
-  Assert(current=="v1.0.1");
+  CheckSources();
+  var current="v1.0.1";
+  Assert(UpdatePackage.Current=="v1.0.2-preview1");
+  if(args.Length==0)return;
   Assert(UpdatePackage.Select("["+Feed(current)+"]",false,"v1.0.0").tag_name==current);
   var stable="["+Feed(current)+","+Feed("v0.91-beta")+"]";
   Assert(UpdatePackage.Select(stable,true,current)==null);

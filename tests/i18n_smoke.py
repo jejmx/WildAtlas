@@ -63,7 +63,14 @@ async function runChecks(){
  const counts=[...document.querySelectorAll('.tiles')].map(el=>el.children.length)
  verify(counts.length>1,'fur groups')
  visit(10)
- verify($('releaseNotes').textContent.includes(en?'Mountain Goat':'北美野山羊')&&$('releaseNotes').textContent.includes('107.67'),'release notes')
+ verify($('releaseNotes').textContent.includes('GitHub Raw'),'release notes')
+ showUpdateStatus('update|limited|'+(Math.floor(Date.now()/1000)+120))
+ verify($('updateStatus').textContent.includes(en?'remaining':'剩余'),'API countdown')
+ showUpdateStatus('update|limited|1')
+ verify($('updateStatus').textContent.includes(en?'waiting period':'等待时间'),'API reset')
+ showUpdateStatus('update|server|0')
+ verify($('updateStatus').textContent.includes(en?'temporarily':'暂时'),'server failure')
+ showUpdateStatus('update|current')
  verify($('updateNow').textContent===(en?'Check for updates':'检查更新'),'update button')
  verify(!prefs.updateAuto&&!prefs.updateBeta,'offline by default')
  const previousPost=native.postMessage
@@ -75,7 +82,7 @@ async function runChecks(){
  $('updateNow').click()
  verify(command==='updateCheck|manual|beta','beta check')
  prefs.updateBeta=false
- verify($('report').innerText.includes('v1.0.1')&&!$('report').innerText.includes('0.92'),'stable label')
+ verify($('report').innerText.includes('v1.0.2-preview1')&&!$('report').innerText.includes('0.92'),'stable label')
  native.postMessage=previousPost
  visit(1)
  openShelf(2,'GRAY_WOLF')

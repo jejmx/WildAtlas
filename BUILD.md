@@ -28,3 +28,15 @@ In PowerShell from the repository root, replace the ZIP path with the package be
 ~~~
 
 Tests use disposable copies under build. Before publishing, set UpdatePackage.Current to the actual release tag. Keep the release tag format v1.0.1 or v1.1.0-beta, the asset name WildAtlas-v1.0.1-Windows-x64.zip and a matching top-level directory without the .zip suffix. Include only regular files under that directory. Use a SHA-256 manifest with Windows relative paths for every file except manifest.json itself. The updater checks the GitHub asset digest over HTTPS and the extracted files. It does not provide independent publisher signature verification.
+
+## Maintaining the update index
+
+The updater reads version.json on main before querying the Releases API. Keep the last published stable entry until the replacement ZIP is public. The file is a JSON array containing release metadata, the bilingual notes and the exact Windows asset URL, size and SHA-256. The updater accepts only assets from jejmx/WildAtlas. Data in the index has the same trust boundary as the repository.
+
+After verifying a public ZIP, regenerate the index from that exact file. Pass --beta with a second ZIP when a newer beta should stay available. Omit --beta when no active beta is needed. Never put an unpublished build in this index. Check the public asset digest against the generated digest before pushing version.json. Regenerate it after any same-version package replacement.
+
+~~~powershell
+python make_version.py .\build\WildAtlas-v1.0.1-Windows-x64.zip
+~~~
+
+Run the compiled UpdateTests executable without arguments for offline feed checks. The optional local-index mode reads version.json from disk and downloads its public asset for verification. The online mode checks live sources. Neither test installs the package.
