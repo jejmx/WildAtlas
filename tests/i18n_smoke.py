@@ -82,7 +82,7 @@ async function runChecks(){
  $('updateNow').click()
  verify(command==='updateCheck|manual|beta','beta check')
  prefs.updateBeta=false
- verify($('report').innerText.includes('v1.0.2-preview1')&&!$('report').innerText.includes('0.92'),'stable label')
+ verify($('report').innerText.includes('v1.0.2')&&!$('report').innerText.includes('0.92'),'stable label')
  native.postMessage=previousPost
  visit(1)
  openShelf(2,'GRAY_WOLF')

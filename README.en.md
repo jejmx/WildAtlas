@@ -2,7 +2,7 @@
 
 Wild Atlas reads local saves from *theHunter: Call of the Wild*. You can compare animal populations over time, plan hunts, track individual animals and keep a collection with photos. Game saves are read-only. Wild Atlas updates its own local history when you refresh.
 
-**[Download Wild Atlas v1.0.1 for Windows x64](https://github.com/jejmx/WildAtlas/releases/download/v1.0.1/WildAtlas-v1.0.1-Windows-x64.zip)** · [Release notes](https://github.com/jejmx/WildAtlas/releases/tag/v1.0.1) · [简体中文](README.md)
+**[Download Wild Atlas v1.0.2 for Windows x64](https://github.com/jejmx/WildAtlas/releases/download/v1.0.2/WildAtlas-v1.0.2-Windows-x64.zip)** · [Release notes](https://github.com/jejmx/WildAtlas/releases/tag/v1.0.2) · [简体中文](README.md)
 
 On Windows 10 or 11 x64, extract the entire archive to a writable folder outside the game directory. Keep all subfolders together. Run **荒野图鉴.exe** and select **English** from the welcome screen or top menu. The app requires [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Python is included.
 

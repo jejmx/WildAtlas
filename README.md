@@ -1,8 +1,8 @@
 # Wild Atlas · 荒野图鉴
 
-Windows x64 · v1.0.1 · 简体中文 / English · [English guide](README.en.md)
+Windows x64 · v1.0.2 · 简体中文 / English · [English guide](README.en.md)
 
-**[下载 Windows x64 完整包](https://github.com/jejmx/WildAtlas/releases/download/v1.0.1/WildAtlas-v1.0.1-Windows-x64.zip)** · [版本说明](https://github.com/jejmx/WildAtlas/releases/tag/v1.0.1) · [从 0.90 或 0.91 升级](#upgrade)
+**[下载 Windows x64 完整包](https://github.com/jejmx/WildAtlas/releases/download/v1.0.2/WildAtlas-v1.0.2-Windows-x64.zip)** · [版本说明](https://github.com/jejmx/WildAtlas/releases/tag/v1.0.2) · [从 0.90 或 0.91 升级](#upgrade)
 
 荒野图鉴是《猎人：荒野的召唤》的离线桌面工具。它只读解析游戏存档，让你按保护区、物种和性别查看种群，比较不同时间的等级分布，并用照片记录战利品和毛色收藏。
 

@@ -117,14 +117,15 @@ class UpdateTests {
   }
   CheckSources();
   var current="v1.0.1";
-  Assert(UpdatePackage.Current=="v1.0.2-preview1");
+  Assert(UpdatePackage.Current=="v1.0.2");
   if(args.Length==0)return;
   Assert(UpdatePackage.Select("["+Feed(current)+"]",false,"v1.0.0").tag_name==current);
   var stable="["+Feed(current)+","+Feed("v0.91-beta")+"]";
   Assert(UpdatePackage.Select(stable,true,current)==null);
   Assert(UpdatePackage.Select(stable,false,"v0.92-beta-preview1").tag_name==current);
   var future="["+Feed("v1.1.0-beta")+","+Feed("v1.0.2")+"]";
-  Assert(UpdatePackage.Select(future,false,current).tag_name=="v1.0.2");
+  Assert(UpdatePackage.Select(future,false,current).tag_name==UpdatePackage.Current);
+  Assert(UpdatePackage.Select(future,false,UpdatePackage.Current)==null);
   Assert(UpdatePackage.Select(future,true,current).tag_name=="v1.1.0-beta");
   var feed="["+Feed("v0.93-beta")+","+Feed("v0.92")+","+Feed("v0.91-beta")+"]";
   Assert(UpdatePackage.Select("["+Feed("v0.92-beta")+"]",true,"v0.92-beta-preview1")!=null);

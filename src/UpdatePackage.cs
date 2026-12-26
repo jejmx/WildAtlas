@@ -16,7 +16,7 @@ using System.Reflection;
 
 // Shared by the desktop app and the detached Windows updater.
 internal static class UpdatePackage {
- internal const string Current="v1.0.2-preview1";
+ internal const string Current="v1.0.2";
  internal const string Exe="荒野图鉴.exe";
  internal const string Helper="WildAtlas.Update.exe";
  const string Api="https://api.github.com/repos/jejmx/WildAtlas/releases?per_page=100";

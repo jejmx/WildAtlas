@@ -370,7 +370,7 @@ html:lang(en) .reserveLine{grid-template-columns:minmax(0,1fr) 65px 78px 48px}
 <footer>免费非商业 · 本机测试　点击顶部「刷新存档」更新数据。助手未连接时，请用 Refresh.cmd 启动图鉴。历史汇总保存在 data/history-账号摘要.json。<details><summary>数据口径与来源</summary>评分牌使用未按显示位数取整的评分，按物种分段。与公开阈值相符时按评分范围的 20%、60%、90% 计算，否则沿用社区阈值。低于白银的正分归青铜。Great One 独立读取标记。普通等级按 Waypoint 物种体重分界估算，达到分界计入上一级，临界个体可能与游戏不同。特殊毛色候选按对应性别的单项权重低于 0.3% 筛选，属于预测，不能代表官方稀有分类。毛色依据来自同构建、物种、性别和预测毛色的本地日志配对。展开依据查看同色合计权重。标本优先采用猎获日志及同类型码记录。无日志时参考地图、性别、相近体重与评分样本，并核对结算。地图名来自游戏简体中文文本。<br>来源　<a href="https://github.com/janstehno/cotw-companion">COTW Companion</a> · <a href="https://github.com/hakkitoudouble/waypoint">Waypoint</a> · <a href="https://github.com/Pure-Winter-hue/apc-pw">APC-PW</a></details></footer></main>
 <script>
 /*I18N*/
-document.title=tr('荒野图鉴')+' · v1.0.2-preview1'
+document.title=tr('荒野图鉴')+' · v1.0.2'
 document.querySelector('#filters .push').textContent=tr('重置筛选')
 for(const el of document.querySelectorAll('[aria-label]'))el.ariaLabel=tr(el.ariaLabel)
 if(isEnglish)document.querySelector('footer').textContent='Free for non-commercial use. Refresh save reads local changes while the app is open. Medals use unrounded scores and may differ from in-game awards. Levels and fur types are estimates.'
