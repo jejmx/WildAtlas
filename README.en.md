@@ -2,7 +2,7 @@
 
 Wild Atlas reads local saves from *theHunter: Call of the Wild*. You can compare animal populations over time, plan hunts, track individual animals and keep a collection with photos. Game saves are read-only. Wild Atlas updates its own local history when you refresh.
 
-**[Download Wild Atlas v1.0.2 for Windows x64](https://github.com/jejmx/WildAtlas/releases/download/v1.0.2/WildAtlas-v1.0.2-Windows-x64.zip)** · [Release notes](https://github.com/jejmx/WildAtlas/releases/tag/v1.0.2) · [简体中文](README.md)
+**[Download Wild Atlas v1.1.0 for Windows x64](https://github.com/jejmx/WildAtlas/releases/download/v1.1.0/WildAtlas-v1.1.0-Windows-x64.zip)** · [Release notes](https://github.com/jejmx/WildAtlas/releases/tag/v1.1.0) · [简体中文](README.md)
 
 On Windows 10 or 11 x64, extract the entire archive to a writable folder outside the game directory. Keep all subfolders together. Run **荒野图鉴.exe** and select **English** from the welcome screen or top menu. The app requires [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Python is included.
 
@@ -25,6 +25,10 @@ Select **Settings & data → App updates → Check for updates**. After installa
 Checking for updates contacts GitHub without uploading your saves or collection. After confirmation, the updater downloads and verifies the package, backs up the active profile, keeps the old program and restarts. Keep the application in a dedicated writable folder. See [update and recovery instructions](UPDATES.md).
 
 ## First hunt
+
+After refreshing, click **Drink zone** in population details to see discovered drinking, feeding and resting zones on the animal’s group route. Copy the map coordinates (X, Z) or use **Discovered drink zones only**. Markers indicate zones, not live animal locations. Each type is checked independently. Undiscovered means no matching record was found. Unverified indicates missing or conflicting data. Some species have no drinking schedule.
+
+Sort all filtered animals by ascending medal, score, weight or level. Under **Difficulty samples** in the harvest log, enter the level observed in game or leave it blank. Full backups include these entries. They do not affect level estimates or medals.
 
 - Open **Population**, pick a reserve and species, then filter by sex, level or medal. Use **Ctrl + K** to search in English or Chinese.
 - Refresh before hunting and again after the game has finished saving. **Population trends** and **Tracking** need snapshots at different times for the same reserve and build.

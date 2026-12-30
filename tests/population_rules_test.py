@@ -42,6 +42,11 @@ for name, limits in [('Mountain Goat',[52.72,84.12,107.67]),('Snow Goose',[2.8,3
             score = struct.unpack('<f', struct.pack('<I', bits+delta))[0]
             assert medal(rules, name, score) == rank - int(delta < 0)
 assert medal(rules, 'Mountain Goat', 90) == 3
+assert levels['D9CA14CA'][1][0] == 550
+for reserve in (6, 9):
+    bison = population_name(reserve, hashes[str(int('D9CA14CA', 16))])
+    assert bison == 'Plains Bison'
+    assert [medal(rules, bison, s) for s in (110, 130, 172.2145, 184)] == [1, 2, 3, 4]
 assert predict(rules['Raccoon'][2]['2'], 3071381379) == ('Piebald Blonde', True)
 assert all(0 < silver < gold < diamond for _,(silver,gold,diamond),_ in rules.values())
 print('Reserve variants, old frames, medal boundaries, raccoon pattern and',len(rules),'threshold sets passed.')

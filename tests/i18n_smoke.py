@@ -63,7 +63,7 @@ async function runChecks(){
  const counts=[...document.querySelectorAll('.tiles')].map(el=>el.children.length)
  verify(counts.length>1,'fur groups')
  visit(10)
- verify($('releaseNotes').textContent.includes('GitHub Raw'),'release notes')
+ verify($('releaseNotes').textContent.includes(en?'Difficulty samples':'难度样本'),'release notes')
  showUpdateStatus('update|limited|'+(Math.floor(Date.now()/1000)+120))
  verify($('updateStatus').textContent.includes(en?'remaining':'剩余'),'API countdown')
  showUpdateStatus('update|limited|1')
@@ -82,7 +82,7 @@ async function runChecks(){
  $('updateNow').click()
  verify(command==='updateCheck|manual|beta','beta check')
  prefs.updateBeta=false
- verify($('report').innerText.includes('v1.0.2')&&!$('report').innerText.includes('0.92'),'stable label')
+ verify($('report').innerText.includes('v1.1.0')&&!$('report').innerText.includes('0.92'),'stable label')
  native.postMessage=previousPost
  visit(1)
  openShelf(2,'GRAY_WOLF')
@@ -95,6 +95,39 @@ async function runChecks(){
  g=1
  show()
  verify(S.value==='Grey Wolf','species filter')
+ {
+  const start=A.length
+  for(let i=0;i<26;i++)A.push([6,'Plains Bison',2,3,172.2145,549.079,'Brown',0,500+i,1,172.2145,549.079])
+  A.push([6,'Plains Bison',2,1,110,405,'Brown',0,600,1,110,405])
+  visit(0,6,'Plains Bison');g=2;show()
+  const first=()=>$('sort').closest('.box').querySelector('tbody tr').cells
+  verify(first()[4].innerText.startsWith('1')&&first()[5].innerText===med[3],'level one gold')
+  for(const value of [4,5,6,7]){
+   $('sort').value=value;$('sort').onchange()
+   verify(first()[5].innerText===med[1],'global ascending '+value)
+   show(1)
+   verify(first()[5].innerText===med[3]&&+$('sort').value===value,'next page '+value)
+  }
+  const originalZones=research.zones
+  const rows=[]
+  rows[start]=0
+  rows[start+1]=1
+  zoneRows.set(A[start],start)
+  zoneRows.set(A[start+1],start+1)
+  research.zones={rows,groups:[[[[8,12,-123,456]],0,0],[0,[[21,1,100,200]],0]]}
+  $('chips').querySelector('button').click()
+  const found=$('report').querySelectorAll('.zoneOpen')
+  verify(waterOnly&&found.length===1&&found[0].textContent==='-123, 456','drink filter')
+  found[0].click()
+  const d=$('zoneDetail')
+  verify(d.open&&d.querySelectorAll('input').length===1&&d.innerText.includes('08:00')&&d.innerText.includes(tr('未发现')),'drink only')
+  d.close()
+  openZones(start+1)
+  verify(!d.querySelector('section input')?.closest('section').matches(':first-of-type')&&d.innerText.includes('21:00')&&d.querySelector('input').value==='100, 200','feed only')
+  d.close()
+  research.zones=originalZones
+  A.length=start;order=0;visit(0,6,'Grey Wolf');g=1;show()
+ }
  const snap=stateBeforeRefresh()
  visit(7)
  restoreView89(snap)
@@ -137,6 +170,32 @@ async function runChecks(){
  const h={name:'Grey Wolf',map:6,sex:1,score:39.1,rank:4,valid:true,
   pred:'GREY',actual:'GREY',time:'2026-01-12 12:00:00',id:'1'.repeat(32),seed:1234}
  hunts.push(h)
+ const sample={...h,id:'b'.repeat(32),huntId:h.id,difficulty:0.49663037,weight:78,source:'猎获日志',settlement:4}
+ difficultySamples.push(sample)
+ visit(6)
+ const sampleView=()=>{$('chips').querySelector('button').click();verify(huntMode==='samples','open difficulty samples')}
+ sampleView()
+ const entry=()=>$('report').querySelector('[data-sample]')
+ verify(entry()?.value==='0'&&$('report').innerText.includes('0.496630'),'raw difficulty and blank level')
+ snapshot()
+ const setLevel=n=>{const e=entry();e.value=String(n);e.onchange()}
+ setLevel(5)
+ verify(entry().value==='5'&&JSON.parse(localStorage.getItem(cache)).measuredLevels[sample.id]===5,'save level')
+ sampleFilter='missing';show()
+ verify(!entry(),'unfilled filter')
+ sampleFilter='done';show()
+ verify(!!entry(),'filled filter')
+ sampleFilter='';show()
+ setLevel(0)
+ verify(!sampleLevel(sample),'clear level')
+ setLevel(9)
+ mergeMeasuredLevels({[sample.id]:1,['c'.repeat(32)]:11,bad:1})
+ verify(sampleLevel(sample)===9&&Object.keys(state.measuredLevels).length===1,'backup validation')
+ let exported
+ const previousDl=dl
+ dl=(name,o)=>{exported=o}
+ $('sampleExport').click();dl=previousDl
+ verify(exported.samples.length===1&&exported.samples[0].observedLevel===9&&!('id' in exported.samples[0]),'filtered sample export')
  visit(6)
  for(const query of ['grey wolf','GRAY WOLF','灰狼','GREY','灰色']){
   huntQuery=query
@@ -155,6 +214,9 @@ async function runChecks(){
  }
  submitDay()
  verify(deletedHunts.has(h.id),'delete by day')
+ sampleView()
+ verify(!entry(),'hidden harvest sample')
+ visit(6)
  chooseHuntDays(true)
  snapshot($('huntDays'))
  submitDay()
@@ -183,11 +245,13 @@ async function runChecks(){
  verify((await pbFrames(rank)).includes(fur),'shared photo')
  const backup=await archive(true)
  await photo('delete',fur)
+ delete state.measuredLevels
  delete state.fields[fur]
  delete state.done[fur]
  await recover({text:async()=>backup},true)
  verify(state.done[fur]&&state.fields[fur]?.memo===fields.memo,'collection and memo restore')
  verify(await photo('get',fur)===image,'restored photo')
+ verify(sampleLevel(sample)===9,'restored observed level')
  visit(1);openShelf(3);snapshot()
  visit(3)
  for(const mode of [1,2]){labSelect(mode,'local');snapshot()}

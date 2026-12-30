@@ -85,6 +85,7 @@ async function recover(file,strict=false){
   const facts=new Map([...(state.observedFacts||[]),...o.state.observedFacts.filter(factOK)].map(v=>[JSON.stringify(v),v]))
   state.observedFacts=[...facts.values()]
  }
+ mergeMeasuredLevels(o.state.measuredLevels)
  deskMerge(o.state)
  if(Array.isArray(o.state.wishes))state.wishes=[...new Set([...state.wishes,...o.state.wishes.filter(wishValid)])]
  for(let k in o.state.done)if(validKey(k)&&o.state.done[k])state.done[k]=true

@@ -109,6 +109,15 @@ def snapshot(d):
    for i in list(arr(8,24))+[j for k in arr(24,24) for j in arr(k+8,24)]:
     logs.add((a[i+4:i+8],u(a,i+16),u(a,i+12),u(a,i)))
 
+from data import need_zones
+zone_file=root/'found_need_zones_adf'
+try:
+ discovered=need_zones.discovered(read(zone_file),local['speciesId']) if zone_file in stable.data else None
+except (ValueError,struct.error):
+ discovered=None
+zone_rows=[]
+zone_groups=[]
+
 for d in [*sorted((root/'slots').glob('[0-9]')),root]:
  snapshot(d)
  for p in sorted(d.glob('animal_population_*')):
@@ -135,7 +144,17 @@ for d in [*sorted((root/'slots').glob('[0-9]')),root]:
    n=population_name(idx,raw_name)
    key_name,limits=level_rules.get(f'{u(a,j):08X}',(None,[]))
    bounds=limits if key_name==raw_name else []
-   A=[animal(k) for g in arr(j+8,sizes[b'AnimalGroupData']) for k in arr(g+24,32)]
+   A=[]
+   for g in arr(j+8,sizes[b'AnimalGroupData']):
+    members=[animal(k) for k in arr(g+24,32)]
+    A.extend(members)
+    if d==root and members:
+     supported=sizes[b'AnimalGroupData']==48 and bool({b'AnimalGroupData_5', b'AnimalGroupData_3'}.intersection(names))
+     route=need_zones.paths(a,g,supported)
+     species=catalog['aliases'].get(n,[None])[0]
+     points=need_zones.match(discovered,idx,species,route)
+     zone_rows.extend([len(zone_groups)]*len(members))
+     zone_groups.append(points)
    for row in A:details[row[8]]=(row[5],row[9],len(bounds)+1 if bounds else 0)
    if d==root:rows.extend(A)
    else:
@@ -175,9 +194,12 @@ def compatible(n,score,rank,failed):
  rating=grade(n,score)
  return 0<=rank<=4 and rating>=0 and max(0,rating-int(bool(failed)))==4-rank
 
+from data.difficulty_samples import specimen_fields, collect_difficulty
+specimen_data=[]
 pending=[]
 loglinks=[]
 for i,stored in [(i+16,1) for i in arr(8,120)]+[(i,0) for i in arr(24,104)]:
+ specimen_data.append(specimen_fields(a,i))
  code=format(u(a,i),'x')
  s=struct.unpack_from('<f',a,i+56)[0]
  w=struct.unpack_from('<f',a,i+8)[0]
@@ -275,7 +297,10 @@ with closing(sqlite3.connect(storage/('coat-'+profile+'.sqlite3'))) as db:
   db.executemany('INSERT OR IGNORE INTO journal VALUES(?,?,?,?)',sorted(logs))
   db.execute('INSERT OR IGNORE INTO journal SELECT score,ts,coat,species FROM harvests')
   logs.update(db.execute('SELECT score,ts,coat,species FROM journal'))
-research['hunts']=harvests(logs,loglinks,book,research,catalog,local,grade,stamp)
+  research['hunts']=harvests(logs,loglinks,book,research,catalog,local,grade,stamp)
+  research['difficultySamples']=collect_difficulty(db,specimen_data,book,research['hunts'],build[0])
+assert len(zone_rows)==len(rows)
+research['zones']={'rows':zone_rows,'groups':zone_groups}
 research['desk']=[H,level_rules,readRef('minimum')]
 research['caps']={name:len(limits)+1 for name,limits in level_rules.values() if limits}
 for variants in catalog['populationVariants'].values():
@@ -299,6 +324,7 @@ i18n=(data/'i18n.js').read_text('utf8').replace('/*EN_TEXT*/',json.dumps(transla
 html=(data/'view.html').read_text('utf8').replace('/*I18N*/',i18n).replace('/*LEVELS*/',(data/'levels.js').read_text('utf8')).replace('/*ATLAS*/',(data/'atlas.js').read_text('utf8')).replace('/*CATALOG*/',json.dumps(catalog,ensure_ascii=False)).replace('/*DATA*/',json.dumps(payload,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c'))
 html=html.replace('/*COAT_RESEARCH*/',(data/'coat.js').read_text('utf8')).replace('/*COAT_DATA*/',json.dumps(research,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c'))
 html=html.replace('/*TARGETS*/',(data/'targets.js').read_text('utf8'))
+html=html.replace('/*NEED_ZONES*/',(data/'need_zones.js').read_text('utf8'))
 html=html.replace('/*TRACK*/',(data/'track.js').read_text('utf8'))
 html=html.replace('/*HUNTS*/',(data/'hunts.js').read_text('utf8'))
 html=html.replace('/*BUTTON*/',(data/'button.js').read_text('utf8')).replace('/*BUTTON_CONFIG*/',json.dumps(button))

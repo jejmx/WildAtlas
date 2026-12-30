@@ -1,8 +1,8 @@
 # Wild Atlas · 荒野图鉴
 
-Windows x64 · v1.0.2 · 简体中文 / English · [English guide](README.en.md)
+Windows x64 · v1.1.0 · 简体中文 / English · [English guide](README.en.md)
 
-**[下载 Windows x64 完整包](https://github.com/jejmx/WildAtlas/releases/download/v1.0.2/WildAtlas-v1.0.2-Windows-x64.zip)** · [版本说明](https://github.com/jejmx/WildAtlas/releases/tag/v1.0.2) · [从 0.90 或 0.91 升级](#upgrade)
+**[下载 Windows x64 完整包](https://github.com/jejmx/WildAtlas/releases/download/v1.1.0/WildAtlas-v1.1.0-Windows-x64.zip)** · [版本说明](https://github.com/jejmx/WildAtlas/releases/tag/v1.1.0) · [从 0.90 或 0.91 升级](#upgrade)
 
 荒野图鉴是《猎人：荒野的召唤》的离线桌面工具。它只读解析游戏存档，让你按保护区、物种和性别查看种群，比较不同时间的等级分布，并用照片记录战利品和毛色收藏。
 
@@ -70,6 +70,10 @@ Windows x64 · v1.0.2 · 简体中文 / English · [English guide](README.en.md)
 
 <a id="population"></a>
 ### 3. 用一次狩猎看懂种群变化
+
+刷新后，在种群个体明细点击「饮水点」列，查看该动物所属群体路径上已发现的饮水点、进食区和休息区。可以复制地图坐标（X, Z），也可勾选「仅已发现饮水点」。坐标指向区域标记，动物可能正在别处。三类需求区独立判断。「未发现」表示没有匹配记录，「无饮水需求」表示该物种没有饮水时段，「待核实」表示数据不足或冲突。
+
+可按奖牌、评分、体重或等级升序排列全部筛选结果。在「猎获日志 → 难度样本」中填写游戏显示的等级，没看清可留空。样本随完整备份保存，不改变等级估算或奖牌判断。
 
 例如，你想知道育空河谷有多少只雄性灰狼达到钻石评分线，以及狩猎后各等级数量发生了什么变化。
 

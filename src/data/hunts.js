@@ -1,6 +1,72 @@
 let huntPeriod=null
 let huntMode='',huntQuery='',managerRange=''
 const hunts=research.hunts
+const difficultySamples=(research.difficultySamples||[]).filter(s=>/^[0-9a-f]{32}$/.test(s.id))
+const measuredLevel=v=>Number.isInteger(v)&&v>=1&&v<=10
+const sampleVisible=s=>!s.huntId||!deletedHunts.has(s.huntId)
+function mergeMeasuredLevels(incoming){
+ const levels={...state.measuredLevels}
+ for(const [id,value] of Object.entries(incoming||{})){
+  if(/^[a-f0-9]{32}$/.test(id)&&measuredLevel(value)&&!Object.hasOwn(levels,id))levels[id]=value
+ }
+ state.measuredLevels=levels
+}
+function sampleLevel(s){
+ const value=state.measuredLevels?.[s.id]
+ return measuredLevel(value)?value:0
+}
+function levelEntry(s){
+ return '<select aria-label="'+tr('实测等级')+'" data-sample="'+s.id+'" onchange="recordSampleLevel(this)">'+
+ [0,1,2,3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'" '+(n===sampleLevel(s)?'selected':'')+'>'+(n?levelName(n):tr('未填写'))+'</option>').join('')+'</select>'
+}
+function recordSampleLevel(el){
+ const s=difficultySamples.find(x=>x.id===el.dataset.sample&&sampleVisible(x))
+ const n=Number(el.value)
+ if(!s||(!measuredLevel(n)&&el.value!=='0'))return
+ const next={...state,measuredLevels:{...state.measuredLevels}}
+ if(n)next.measuredLevels[s.id]=n
+ else delete next.measuredLevels[s.id]
+ try{localStorage.setItem(cache,JSON.stringify(next))}
+ catch{el.value=String(sampleLevel(s));alert(tr('无法保存实测等级，请检查本机存储空间。'));return}
+ state=next
+ if(huntMode==='samples'){
+  if(sampleFilter)show(page)
+  else{
+   const counter=$('sampleProgress')
+   if(counter)counter.textContent=uiMessage('当前筛选范围已填 {0} / {1}，等级自动保存在本机。',sampleRows.filter(sampleLevel).length,sampleRows.length)
+  }
+ }
+}
+function sampleInputs(h){
+ const s=difficultySamples.find(x=>h.id&&x.huntId===h.id&&sampleVisible(x))
+ if(!s)return ''
+ return '<div class="line"><small>'+tr('原始难度')+'</small>'+s.difficulty.toFixed(6)+'</div><div class="line"><small>'+tr('实测等级')+'</small>'+levelEntry(s)+'</div>'
+}
+let sampleFilter='',sampleRows=[]
+function renderDifficultySamples(c,r,match){
+ c.innerHTML+=targetSelect('sampleFilter','全部样本',{missing:'待补等级',done:'已填等级'},sampleFilter,'sampleFilter=this.value;show()')
+ const filtered=difficultySamples.filter(s=>sampleVisible(s)&&match(huntPosition(s))&&huntMatches(s,huntQuery)&&
+  (!huntPeriod||huntPeriod.start<s.time&&s.time<huntPeriod.end))
+ sampleRows=filtered
+ const filled=filtered.filter(sampleLevel).length
+ const list=filtered.filter(s=>!sampleFilter||!!sampleLevel(s)===(sampleFilter==='done'))
+ const pages=Math.max(1,Math.ceil(list.length/25))
+ page=Math.min(page,pages-1)
+ const rows=list.slice(25*page,25*page+25).map(s=>[
+  levelEntry(s),esc(cn(s.name)),sex(s.sex),s.weight.toFixed(3),s.difficulty.toFixed(6),s.score.toFixed(4),
+  s.settlement==null?'—':tag(s.settlement),esc(huntColor(s)),esc(huntPlace(s)),esc(s.time),
+  esc(tr(s.source))+(s.warning?' · '+tr('待核实'):'')])
+ r.innerHTML='<section class="box"><div class="row"><h2>'+tr('难度样本')+' · '+fmt(list.length)+'</h2>'+
+  (list.length?'<button id="sampleExport" class="push">'+tr('导出筛选样本')+'</button>':'')+'</div>'+
+  '<p>'+tr('刷新时自动留存标本和暂存猎获。原始难度是存档中的小数，请按游戏显示填写实测等级。选“未填写”可清除，不影响种群估算。')+'</p>'+
+  '<p id="sampleProgress" role="status">'+uiMessage('当前筛选范围已填 {0} / {1}，等级自动保存在本机。',filled,filtered.length)+'</p>'+
+  (rows.length?table('实测等级 物种 性别 体重/kg 原始难度 原始评分 结算牌 日志毛色 地图 时间 物种依据',rows):'<p>'+tr('没有符合条件的样本。普通狩猎日志不包含原始难度。')+'</p>')+
+  (pages>1?'<div class="row">'+btn('上一页','show(Math.max(0,page-1))')+(page+1)+' / '+pages+btn('下一页','show(Math.min('+(pages-1)+',page+1))')+'</div>':'')+'</section>'
+ if($('sampleExport'))$('sampleExport').onclick=()=>dl('WildAtlas-difficulty',{format:'wildatlas-difficulty-1',
+  samples:list.map(s=>({sampleId:s.id,species:s.name.startsWith('#')?null:s.name,sex:s.sex===1?'male':'female',reserve:s.map,
+   weightKg:s.weight,score:s.score,difficulty:s.difficulty,observedLevel:sampleLevel(s)||null,
+   source:s.source,warning:s.warning,fur:s.actual,settlement:s.settlement,failed:s.failed,firstSeenBuild:s.firstSeenBuild}))})
+}
 function intervalLogs(i){
  huntPeriod=tracking[M.value].periods[i]
  tab=6;huntMode=huntQuery='';options();show();window.scrollTo(0,0)
@@ -43,7 +109,7 @@ function huntDialog(i){
  const pairs=[[tr('猎获时间'),h.time],['地图',huntPlace(h)],['性别',h.sex?sex(h.sex):tr('待核实')],[tr('难度等级（估算）'),x?levelName(x[9]):tr('待核实')],['体重',x?.[5]||b?.[5]?(x?.[5]||b[5])+' kg':'—'],['评分',h.score],[tr('按评分判牌'),med[h.rank]||tr('待核实')],[tr('游戏结算牌'),b?med[4-b[9]]:tr('无匹配标本')],['种子',h.seed??'—'],['预测毛色',h.pred?coatLabel(h.name,h.pred):'—'],[i<0?'标本毛色':tr('日志毛色'),i<0?(coat(b)||tr('待确认'))+' · '+(coatSource(b)||tr('待确认')):huntColor(h)]]
  d.innerHTML='<div class="huntInside"><div class="line"><h2>'+cn(h.name)+'</h2>'+btn('关闭',"$('huntDialog').close()")+'</div>'+
  pairs.map(([k,v])=>'<div class="line"><small>'+tr(k)+'</small>'+esc(v)+'</div>').join('')+
- '<hr><h3>'+tr("加入收藏清单")+'</h3>'+(i<0&&!h.valid?'<small>'+tr("仅可录入评分牌。请先校正并保存图鉴中的毛色。")+'</small>':'')+pbChecks(i,h,ids)+
+ sampleInputs(h)+'<hr><h3>'+tr("加入收藏清单")+'</h3>'+(i<0&&!h.valid?'<small>'+tr("仅可录入评分牌。请先校正并保存图鉴中的毛色。")+'</small>':'')+pbChecks(i,h,ids)+
  (h.conflict?'<p class="loss">'+tr("标本与种群冲突，已暂停录入。")+'</p>':'')+'</div>'
  if(!d.open)d.showModal()
 }
@@ -93,9 +159,15 @@ function chooseHuntDays(restore){
 }
 function renderHunts(c,r,match){
  const filters={pending:'可补收藏',paired:'种群配对',diamond:'评分钻石',spec:'有结算牌',diff:'毛色有出入',unknown:tr('待核实')}
- c.innerHTML=targetSelect('huntMode','全部猎获',filters,huntMode,'huntMode=this.value;show()')+
+ const study=huntMode==='samples'
+ c.innerHTML=btn(study?'全部猎获':'难度样本',"huntMode=huntMode==='samples'?'':'samples';sampleFilter='';options();show()",study)+
+ (study?'':targetSelect('huntMode','全部猎获',filters,huntMode,'huntMode=this.value;show()'))+
  '<input type="search" id="huntQuery" aria-label="搜索猎获" placeholder="毛色、日期或种子" value="'+esc(huntQuery)+'" onchange="huntQuery=this.value.trim();show()">'
  if(huntPeriod)c.innerHTML+=btn(huntPeriod.start+' → '+huntPeriod.end+' ×','huntPeriod=null;show()',true)
+ if(study){
+  $('huntQuery').placeholder=tr('搜索物种、毛色或日期')
+  return renderDifficultySamples(c,r,match)
+ }
  const list=hunts.map((h,i)=>({h,i,ids:huntGoals(h).filter(missing)})).filter(({h,ids})=>{
    if(deletedHunts.has(h.id)||huntPeriod&&!(huntPeriod.start<h.time&&h.time<huntPeriod.end))return false
   if(!match(huntPosition(h))||!huntMatches(h,huntQuery))return false
