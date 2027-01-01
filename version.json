@@ -1,16 +1,16 @@
 [
   {
-    "tag_name": "v1.1.0",
+    "tag_name": "v1.2.0",
     "prerelease": false,
     "draft": false,
-    "body": "荒野图鉴 v1.1.0 · 个体需求区、难度样本与种群排序\n\n• 在种群个体明细点击「饮水点」列，查看这只动物所在群体路径上已发现的饮水、进食和休息区域，复制地图坐标（X, Z）。可筛选仅已发现饮水点的动物。\n• 三类需求区独立判断。「未发现」表示没有匹配的已发现记录，「待核实」表示数据不足或冲突。区域标记不代表动物当前位置。\n• 在「猎获日志 → 难度样本」查看刷新时留存的标本和暂存猎获。支持按物种、地图、性别和填写状态筛选，导出筛选结果。\n• 原始难度来自存档。游戏显示的等级可手动补填或清除，随完整备份保存，不影响种群等级估算或评分牌。\n• 种群个体明细新增奖牌、评分、体重和等级升序选项，下拉排序覆盖全部筛选结果。\n\nWild Atlas v1.1.0 · Discovered need zones, difficulty samples and population sorting\n\n• Click the drinking zone column in population details to view discovered drinking, feeding and resting zones on that animal’s group route. Copy map coordinates (X, Z) or filter to animals with discovered drinking zones.\n• Each type is checked independently. Undiscovered means no discovered record matched. Unverified means data is missing or conflicting. Markers do not indicate live locations.\n• Open Difficulty samples in the harvest log to review mounted and saved harvests collected on refresh. Filter by species, reserve, sex or completion and export the results.\n• Raw difficulty comes from the save. Record or clear the level shown in the game. Full backups include your entries. Population estimates and score medals remain unchanged.\n• Sort all matching animals by ascending medal, score, weight or level using the population dropdown.",
+    "body": "荒野图鉴 v1.2.0 · 任务图鉴与 Steam 成就\n\n• 新增 Steam 成就页，按当前存档账号读取本机解锁时间、隐藏成就和部分游戏目标进度。\n• 在「狩猎手册 → 任务图鉴」查看各保护区主线和支线进度，按状态筛选，搜索任务名称、目标或编号。\n• 读取本机 Steam 游戏的中英文任务说明、目标计数和可见前置任务。可从支持的目标跳转到对应保护区的物种种群。\n• 更新成功并完成核验后自动清理本次更新临时目录，保留个人数据备份。\n\nWild Atlas v1.2.0 · Missions and Steam Achievements\n\n• Review Steam achievements, unlock dates and supported in-game counters for the selected save owner. Locked secrets are hidden by default.\n• Open Missions to review main and side missions by reserve. Filter by status and search by title, objective or ID.\n• Read bilingual descriptions, objective counts and visible prerequisites from your local Steam installation and save. Jump to the relevant reserve and species for supported objectives.\n• After a successful update, Wild Atlas verifies and removes its temporary update folder. Profile backups are retained.",
     "assets": [
       {
-        "name": "WildAtlas-v1.1.0-Windows-x64.zip",
+        "name": "WildAtlas-v1.2.0-Windows-x64.zip",
         "state": "uploaded",
-        "size": 12254036,
-        "digest": "sha256:659ba76f9d6dda52b3474b000870f8657cad00a46234609fb592fcb604ded365",
-        "browser_download_url": "https://github.com/jejmx/WildAtlas/releases/download/v1.1.0/WildAtlas-v1.1.0-Windows-x64.zip"
+        "size": 12269176,
+        "digest": "sha256:5dfe2642c92cf2def97c5a18ccd77b7bef238804da36a0bf339e9031aa33e954",
+        "browser_download_url": "https://github.com/jejmx/WildAtlas/releases/download/v1.2.0/WildAtlas-v1.2.0-Windows-x64.zip"
       }
     ]
   }
