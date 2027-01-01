@@ -1,8 +1,8 @@
 # Wild Atlas · 荒野图鉴
 
-Windows x64 · v1.1.0 · 简体中文 / English · [English guide](README.en.md)
+Windows x64 · v1.2.0 · 简体中文 / English · [English guide](README.en.md)
 
-**[下载 Windows x64 完整包](https://github.com/jejmx/WildAtlas/releases/download/v1.1.0/WildAtlas-v1.1.0-Windows-x64.zip)** · [版本说明](https://github.com/jejmx/WildAtlas/releases/tag/v1.1.0) · [从 0.90 或 0.91 升级](#upgrade)
+**[下载 Windows x64 完整包](https://github.com/jejmx/WildAtlas/releases/download/v1.2.0/WildAtlas-v1.2.0-Windows-x64.zip)** · [版本说明](https://github.com/jejmx/WildAtlas/releases/tag/v1.2.0) · [从 0.90 或 0.91 升级](#upgrade)
 
 荒野图鉴是《猎人：荒野的召唤》的离线桌面工具。它只读解析游戏存档，让你按保护区、物种和性别查看种群，比较不同时间的等级分布，并用照片记录战利品和毛色收藏。
 
@@ -70,6 +70,10 @@ Windows x64 · v1.1.0 · 简体中文 / English · [English guide](README.en.md)
 
 <a id="population"></a>
 ### 3. 用一次狩猎看懂种群变化
+
+在「狩猎手册 → 任务图鉴」查看各保护区主线和支线，按状态筛选，搜索任务名、目标或编号。任务详情从本机 Steam 游戏资源和存档中读取。部分目标可以跳转到对应保护区和物种，时间或装备要求请对照目标说明。特殊状态可能与分支选择有关。
+
+「Steam 成就」显示当前存档账号的本机 Steam 解锁记录和时间。可筛选未解锁成就、查看隐藏内容及部分游戏目标进度。如果找不到缓存，请登录对应 Steam 账号，打开游戏成就页，等待同步后刷新图鉴。无需 API 密钥。
 
 刷新后，在种群个体明细点击「饮水点」列，查看该动物所属群体路径上已发现的饮水点、进食区和休息区。可以复制地图坐标（X, Z），也可勾选「仅已发现饮水点」。坐标指向区域标记，动物可能正在别处。三类需求区独立判断。「未发现」表示没有匹配记录，「无饮水需求」表示该物种没有饮水时段，「待核实」表示数据不足或冲突。
 

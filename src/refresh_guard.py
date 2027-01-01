@@ -31,7 +31,8 @@ class StableInputs:
         for folder in [self.root, *sorted((self.root/'slots').glob('[0-9]'))]:
             files = [folder/'hunting_log_adf', *folder.glob('animal_population_*')]
             if folder == self.root:
-                files.extend([folder/'trophy_lodges_adf',folder/'found_need_zones_adf'])
+                files.extend([folder/'trophy_lodges_adf',folder/'found_need_zones_adf',folder/'missions_missiondata_adf',
+                              folder/'achievements_progress_missiondata_adf'])
             for p in files:
                 if p.is_file():
                     stat = p.stat()

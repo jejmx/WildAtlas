@@ -40,7 +40,7 @@ async function runChecks(){
  verify(Z.ALBINO===(en?'Albino':zhFurs.ALBINO),'albino')
  verify(state.done['GRAY_WOLF/ALBINO']===true,'legacy collection')
  document.querySelectorAll('dialog[open]').forEach(d=>d.close())
- for(let i=0;i<13;i++){
+ for(let i=0;i<15;i++){
   visit(i)
   verify(tab===i&&$('report').innerText.length>0,'empty page '+i)
   verify(!$('report').innerText.includes("+tr("),'literal code '+i)
@@ -49,6 +49,22 @@ async function runChecks(){
     verify(table.tHead.rows[0].cells.length===table.tBodies[0].rows[0].cells.length,'column mismatch '+i)
   }
   report.push($('report').innerText.slice(0,4000))
+ }
+ {
+  const previous=research.missions
+  const task={id:1,state:2,side:true,code:'SM16115',title:['野生动物问题','THE FERAL PROBLEM'],
+   description:['',''],summary:['',''],required:[],optional:[],
+   objectives:[{title:['猎取十只野山羊','Harvest 10 feral goats'],state:2,count:7,goal:10,species:[]}]}
+  research.missions={maps:{16:[task],1:[{...task,code:'MM2150',state:3,side:false}]},missing:[]}
+  visit(13)
+  verify($('missionRows').children.length===2,'mission reserve scope')
+  missionSelect(16)
+  $('missionFind').value='sm16115';$('missionFind').oninput()
+  verify($('missionInfo').innerText.includes('7 / 10')&&$('missionInfo').innerText.includes(task.title[+en]),'translated objectives')
+  missionSelect(1)
+  verify($('missionInfo').innerText.includes(missionState(3)),'branch status')
+  missionSelect('*')
+  research.missions=previous
  }
  bookAnimal='MOUNTAIN_GOAT';visit(8)
  verify(['52.72','84.12','107.67'].every(t=>$('report').innerText.includes(t)),'goat book')
@@ -63,7 +79,7 @@ async function runChecks(){
  const counts=[...document.querySelectorAll('.tiles')].map(el=>el.children.length)
  verify(counts.length>1,'fur groups')
  visit(10)
- verify($('releaseNotes').textContent.includes(en?'Difficulty samples':'难度样本'),'release notes')
+ verify($('releaseNotes').textContent.includes(en?'Missions':'任务图鉴'),'release notes')
  showUpdateStatus('update|limited|'+(Math.floor(Date.now()/1000)+120))
  verify($('updateStatus').textContent.includes(en?'remaining':'剩余'),'API countdown')
  showUpdateStatus('update|limited|1')
@@ -82,7 +98,7 @@ async function runChecks(){
  $('updateNow').click()
  verify(command==='updateCheck|manual|beta','beta check')
  prefs.updateBeta=false
- verify($('report').innerText.includes('v1.1.0')&&!$('report').innerText.includes('0.92'),'stable label')
+ verify($('report').innerText.includes('v1.2.0')&&!$('report').innerText.includes('0.92'),'stable label')
  native.postMessage=previousPost
  visit(1)
  openShelf(2,'GRAY_WOLF')

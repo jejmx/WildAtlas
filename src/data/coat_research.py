@@ -15,7 +15,7 @@ import zlib
 from .population_rules import interpret_frame
 
 
-def steam_version():
+def steam_libraries():
     # Respect a portable installation. Never record library paths or Steam user IDs.
     paths = []
     try:
@@ -31,8 +31,12 @@ def steam_version():
         except (OSError, UnicodeError):
             pass
     paths.extend(Path(f'{d}:/SteamLibrary') for d in 'CDEFG' if os.name=='nt')
+    return list(dict.fromkeys(paths))
+
+
+def steam_version():
     builds = set()
-    for path in set(paths):
+    for path in steam_libraries():
         try:
             text = (path/'steamapps/appmanifest_518790.acf').read_text('utf8')
             build, updated = [re.search(r'"'+k+r'"\s+"(\d+)"',text,re.I) for k in ('buildid','LastUpdated')]

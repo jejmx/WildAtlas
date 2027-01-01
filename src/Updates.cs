@@ -13,7 +13,22 @@ partial class Atlas {
   var name=Environment.GetEnvironmentVariable("WILD_ATLAS_UPDATED");
   Environment.SetEnvironmentVariable("WILD_ATLAS_UPDATED",null);
   if(name!=null&&name.StartsWith("Local\\WildAtlasReady-")){
-   try{using(var readyEvent=System.Threading.EventWaitHandle.OpenExisting(name))readyEvent.Set();}
+   try{
+    using(var readyEvent=System.Threading.EventWaitHandle.OpenExisting(name)){
+     Process worker=null;
+     try{
+      worker=UpdatePackage.UpdateParent();
+      if(worker!=null){
+       // Cache the executable path while the updater is still waiting.
+       string helper=worker.MainModule.FileName;
+       if(worker.Handle==IntPtr.Zero)throw new InvalidOperationException();
+       // Finish cleanup even if the user closes the main window immediately.
+       new System.Threading.Thread(()=>UpdatePackage.FinishUpdate(dir,worker,helper)).Start();
+      }
+     }catch(Exception){if(worker!=null)worker.Dispose();}
+     finally{readyEvent.Set();}
+    }
+   }
    catch(System.Threading.WaitHandleCannotBeOpenedException){}
   }
  }

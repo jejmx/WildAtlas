@@ -10,13 +10,13 @@ using System.Net;
 using System.Reflection;
 
 [assembly: AssemblyProduct("Wild Atlas")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
-[assembly: AssemblyInformationalVersion("1.1.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyInformationalVersion("1.2.0")]
 
 // Shared by the desktop app and the detached Windows updater.
 internal static class UpdatePackage {
- internal const string Current="v1.1.0";
+ internal const string Current="v1.2.0";
  internal const string Exe="荒野图鉴.exe";
  internal const string Helper="WildAtlas.Update.exe";
  const string Api="https://api.github.com/repos/jejmx/WildAtlas/releases?per_page=100";
@@ -220,10 +220,65 @@ internal static class UpdatePackage {
     throw new InvalidDataException();
   return name.Replace('/','\\');
  }
+ // Only the worker that launched the ready application may authorize cleanup.
+ // Query its PID before signaling readiness, including for older updaters.
+ [System.Runtime.InteropServices.DllImport("ntdll.dll")]
+ static extern int NtQueryInformationProcess(IntPtr process,int infoClass,
+   [System.Runtime.InteropServices.Out] IntPtr[] info,int size,out int returned);
+ internal static System.Diagnostics.Process UpdateParent(){
+  var basic=new IntPtr[6]; // PROCESS_BASIC_INFORMATION ends with InheritedFromUniqueProcessId.
+  int size=basic.Length*IntPtr.Size,returned;
+  using(var self=System.Diagnostics.Process.GetCurrentProcess()){
+   if(NtQueryInformationProcess(self.Handle,0,basic,size,out returned)!=0||returned!=size)return null;
+   return System.Diagnostics.Process.GetProcessById(basic[5].ToInt32());
+  }
+ }
+ internal static void FinishUpdate(string target,System.Diagnostics.Process worker,string helper){
+  using(worker){
+   try{
+    if(!String.Equals(Path.GetFileName(helper),Helper,StringComparison.OrdinalIgnoreCase)||
+       !worker.WaitForExit(60000)||worker.ExitCode!=0)return;
+    string work=Path.GetDirectoryName(helper);
+    for(int attempt=0;attempt<5;attempt++){
+     try{CleanUpdate(target,work);return;}
+     catch(IOException){System.Threading.Thread.Sleep(500);}
+     catch(UnauthorizedAccessException){System.Threading.Thread.Sleep(500);}
+    }
+   }catch(Exception){/* Never interrupt startup for optional cleanup. */}
+  }
+ }
+ internal static void CleanUpdate(string target,string work){
+  var app=new DirectoryInfo(target.TrimEnd('\\'));
+  var staging=new DirectoryInfo(work);
+  if(app.Parent==null||staging.Parent==null||
+     !String.Equals(app.Parent.FullName,staging.Parent.FullName,StringComparison.OrdinalIgnoreCase)||
+     !Regex.IsMatch(staging.Name,@"\A\.wildatlas-update-[0-9a-f]{32}\z")||
+     (staging.Attributes&FileAttributes.ReparsePoint)!=0||
+     (app.Attributes&FileAttributes.ReparsePoint)!=0)return;
+  string old=Path.Combine(work,"previous"),helper=Path.Combine(work,Helper);
+  if(staging.GetFileSystemInfos().Length!=2||!Directory.Exists(old)||!File.Exists(helper)||
+     ((File.GetAttributes(old)|File.GetAttributes(helper))&FileAttributes.ReparsePoint)!=0)return;
+  VerifyInstalled(app.FullName);
+  var expected=Verify(old,Hash(Path.Combine(old,"manifest.json")),true);
+  string marker=Path.Combine(old,".atlas-install");
+  if(File.Exists(marker)&&File.ReadAllText(marker).TrimEnd('\r','\n')!="WildAtlas")return;
+  if(Hash(helper)!=Hash(Path.Combine(old,Helper)))return;
+  // Never recursively remove the staging root or any newly added files.
+  var files=expected.Select(k=>Path.Combine(old,k)).Where(File.Exists).ToArray();
+  var folders=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+  foreach(string f in files)
+   for(string d=Path.GetDirectoryName(f);d!=old;d=Path.GetDirectoryName(d))folders.Add(d);
+  if(files.Any(f=>(File.GetAttributes(f)&FileAttributes.ReadOnly)!=0))return;
+  foreach(string path in files)File.Delete(path);
+  foreach(string path in folders.OrderByDescending(p=>p.Length))Directory.Delete(path);
+  Directory.Delete(old);
+  File.Delete(helper);
+  Directory.Delete(work);
+ }
  internal static void VerifyInstalled(string root){
   Verify(root,Hash(Path.Combine(root,"manifest.json")),true);
  }
- internal static void Verify(string root,string manifestHash,bool installed=false){
+ internal static HashSet<string> Verify(string root,string manifestHash,bool installed=false){
   var file=Path.Combine(root,"manifest.json");
   if(Hash(file)!=manifestHash||new FileInfo(file).Length>1024*1024)throw new InvalidDataException();
   var files=new JavaScriptSerializer().Deserialize<Dictionary<string,string>>(File.ReadAllText(file));
@@ -236,6 +291,7 @@ internal static class UpdatePackage {
    if(!expected.Add(key)||Hash(Path.Combine(root,key))!=item.Value)throw new InvalidDataException();
   }
   CheckTree(root,root,expected);
+  return expected;
  }
  static void CheckTree(string root,string folder,HashSet<string> expected){
   if((File.GetAttributes(folder)&FileAttributes.ReparsePoint)!=0)throw new IOException();

@@ -299,6 +299,25 @@ with closing(sqlite3.connect(storage/('coat-'+profile+'.sqlite3'))) as db:
   logs.update(db.execute('SELECT score,ts,coat,species FROM journal'))
   research['hunts']=harvests(logs,loglinks,book,research,catalog,local,grade,stamp)
   research['difficultySamples']=collect_difficulty(db,specimen_data,book,research['hunts'],build[0])
+from data import missions
+from data.coat_research import steam_libraries
+from data import achievements
+libraries=steam_libraries()
+archives=[p/'steamapps/common/theHunterCotW/archives_win64' for p in libraries]
+known={v[0] for v in catalog['aliases'].values() if v}
+research['achievements']=achievements.collect(root.name,libraries)
+achievement_file=root/'achievements_progress_missiondata_adf'
+if research['achievements'] and achievement_file in stable.data:
+ try:
+  achievements.attach_goals(research['achievements'],read(achievement_file),archives,known)
+ except achievements.ERRORS:
+  pass  # Steam status remains available without the optional in-game counters.
+mission_file=root/'missions_missiondata_adf'
+if mission_file in stable.data:
+ try:
+  research['missions']=missions.collect(read(mission_file),archives,known)
+ except missions.ERRORS:
+  research['missions']=None
 assert len(zone_rows)==len(rows)
 research['zones']={'rows':zone_rows,'groups':zone_groups}
 research['desk']=[H,level_rules,readRef('minimum')]
@@ -324,6 +343,8 @@ i18n=(data/'i18n.js').read_text('utf8').replace('/*EN_TEXT*/',json.dumps(transla
 html=(data/'view.html').read_text('utf8').replace('/*I18N*/',i18n).replace('/*LEVELS*/',(data/'levels.js').read_text('utf8')).replace('/*ATLAS*/',(data/'atlas.js').read_text('utf8')).replace('/*CATALOG*/',json.dumps(catalog,ensure_ascii=False)).replace('/*DATA*/',json.dumps(payload,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c'))
 html=html.replace('/*COAT_RESEARCH*/',(data/'coat.js').read_text('utf8')).replace('/*COAT_DATA*/',json.dumps(research,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c'))
 html=html.replace('/*TARGETS*/',(data/'targets.js').read_text('utf8'))
+html=html.replace('/*ACHIEVEMENTS*/',(data/'achievements.js').read_text('utf8'))
+html=html.replace('/*MISSIONS*/',(data/'missions.js').read_text('utf8'))
 html=html.replace('/*NEED_ZONES*/',(data/'need_zones.js').read_text('utf8'))
 html=html.replace('/*TRACK*/',(data/'track.js').read_text('utf8'))
 html=html.replace('/*HUNTS*/',(data/'hunts.js').read_text('utf8'))

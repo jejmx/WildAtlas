@@ -153,7 +153,7 @@ partial class Atlas : Form {
   return null;
  }
  string Stamp(){
-  return String.Join("|",new DirectoryInfo(root).GetFiles().Where(f=>f.Name.StartsWith("animal_population_")||f.Name=="trophy_lodges_adf"||f.Name=="hunting_log_adf"||f.Name=="found_need_zones_adf").OrderBy(f=>f.Name).Select(f=>f.Name+":"+f.Length+":"+f.LastWriteTimeUtc.Ticks));
+  return String.Join("|",new DirectoryInfo(root).GetFiles().Where(f=>f.Name.StartsWith("animal_population_")||f.Name=="trophy_lodges_adf"||f.Name=="hunting_log_adf"||f.Name=="found_need_zones_adf"||f.Name=="missions_missiondata_adf"||f.Name=="achievements_progress_missiondata_adf").OrderBy(f=>f.Name).Select(f=>f.Name+":"+f.Length+":"+f.LastWriteTimeUtc.Ticks));
  }
  void Send(string s){view.CoreWebView2.PostWebMessageAsString(s);}
  async Task RefreshData(){

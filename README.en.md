@@ -2,7 +2,7 @@
 
 Wild Atlas reads local saves from *theHunter: Call of the Wild*. You can compare animal populations over time, plan hunts, track individual animals and keep a collection with photos. Game saves are read-only. Wild Atlas updates its own local history when you refresh.
 
-**[Download Wild Atlas v1.1.0 for Windows x64](https://github.com/jejmx/WildAtlas/releases/download/v1.1.0/WildAtlas-v1.1.0-Windows-x64.zip)** · [Release notes](https://github.com/jejmx/WildAtlas/releases/tag/v1.1.0) · [简体中文](README.md)
+**[Download Wild Atlas v1.2.0 for Windows x64](https://github.com/jejmx/WildAtlas/releases/download/v1.2.0/WildAtlas-v1.2.0-Windows-x64.zip)** · [Release notes](https://github.com/jejmx/WildAtlas/releases/tag/v1.2.0) · [简体中文](README.md)
 
 On Windows 10 or 11 x64, extract the entire archive to a writable folder outside the game directory. Keep all subfolders together. Run **荒野图鉴.exe** and select **English** from the welcome screen or top menu. The app requires [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Python is included.
 
@@ -25,6 +25,10 @@ Select **Settings & data → App updates → Check for updates**. After installa
 Checking for updates contacts GitHub without uploading your saves or collection. After confirmation, the updater downloads and verifies the package, backs up the active profile, keeps the old program and restarts. Keep the application in a dedicated writable folder. See [update and recovery instructions](UPDATES.md).
 
 ## First hunt
+
+Open **Missions** to filter main and side missions by reserve and status. Search by title, objective or ID. Mission details use your local Steam installation and save. Some objectives link to the corresponding population. Check time and equipment requirements separately. Special states may reflect story choices.
+
+**Steam Achievements** reads unlocks and timestamps from the local Steam cache for the save owner. Filter locked achievements, reveal hidden descriptions or check supported objective counters. If the cache is missing, sign in to the matching Steam account, open the game's achievements, wait for Steam to sync and refresh Wild Atlas. No API key is required.
 
 After refreshing, click **Drink zone** in population details to see discovered drinking, feeding and resting zones on the animal’s group route. Copy the map coordinates (X, Z) or use **Discovered drink zones only**. Markers indicate zones, not live animal locations. Each type is checked independently. Undiscovered means no matching record was found. Unverified indicates missing or conflicting data. Some species have no drinking schedule.
 

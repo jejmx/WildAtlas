@@ -117,7 +117,7 @@ class UpdateTests {
   }
   CheckSources();
   var current="v1.0.1";
-  Assert(UpdatePackage.Current=="v1.1.0");
+  Assert(UpdatePackage.Current=="v1.2.0");
   if(args.Length==0)return;
   Assert(UpdatePackage.Select("["+Feed(current)+"]",false,"v1.0.0").tag_name==current);
   var stable="["+Feed(current)+","+Feed("v0.91-beta")+"]";
@@ -125,7 +125,7 @@ class UpdateTests {
   Assert(UpdatePackage.Select(stable,false,"v0.92-beta-preview1").tag_name==current);
   var future="["+Feed("v1.1.0-beta")+","+Feed("v1.0.2")+"]";
   Assert(UpdatePackage.Select(future,false,current).tag_name=="v1.0.2");
-  Assert(UpdatePackage.Select("["+Feed("v1.1.0")+"]",false,"v1.0.2").tag_name=="v1.1.0");
+  Assert(UpdatePackage.Select("["+Feed("v1.2.0")+"]",false,"v1.1.0").tag_name=="v1.2.0");
   Assert(UpdatePackage.Select(future,false,UpdatePackage.Current)==null);
   Assert(UpdatePackage.Select(future,true,UpdatePackage.Current)==null);
   var feed="["+Feed("v0.93-beta")+","+Feed("v0.92")+","+Feed("v0.91-beta")+"]";
@@ -165,6 +165,28 @@ class UpdateTests {
     UpdateWorker.Swap(target,work,hash,()=>true);
     Assert(File.GetLastWriteTimeUtc(Path.Combine(work,"previous","manifest.json")).Year==2020&&File.Exists(flag));
     Assert(File.Exists(Path.Combine(target,".atlas-install")));
+    string saved=Path.Combine(work,"previous");
+    File.Copy(Path.Combine(saved,UpdatePackage.Helper),Path.Combine(work,UpdatePackage.Helper));
+    UpdatePackage.CleanUpdate(target,work);
+    Assert(Directory.Exists(saved)); // Wrong directory name.
+    string temp=Path.Combine(sandbox,".wildatlas-update-"+Guid.NewGuid().ToString("N"));
+    Directory.Move(work,temp);
+    saved=Path.Combine(temp,"previous");
+    string extra=Path.Combine(saved,"personal.txt");
+    File.WriteAllText(extra,"preserve");
+    Rejected(()=>UpdatePackage.CleanUpdate(target,temp));
+    Assert(File.ReadAllText(extra)=="preserve");
+    File.Move(extra,Path.Combine(sandbox,"personal.txt"));
+    File.WriteAllText(Path.Combine(saved,".atlas-install"),"WildAtlas\r\n");
+    File.WriteAllText(Path.Combine(temp,"keep.txt"),"unrelated");
+    UpdatePackage.CleanUpdate(target,temp);
+    Assert(Directory.Exists(saved));
+    File.Move(Path.Combine(temp,"keep.txt"),Path.Combine(sandbox,"keep.txt"));
+    UpdatePackage.CleanUpdate(target,temp);
+    Assert(!Directory.Exists(temp)&&File.Exists(flag));
+    UpdatePackage.VerifyInstalled(target);
+    using(var parent=UpdatePackage.UpdateParent())Assert(parent!=null&&parent.Id>0);
+    Console.WriteLine("Parent lookup, cleanup and unrelated file protection passed.");
     break;
    }
    Assert(File.GetLastWriteTimeUtc(flag).Year==2020);
